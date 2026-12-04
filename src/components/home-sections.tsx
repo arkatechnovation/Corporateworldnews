@@ -84,7 +84,7 @@ export function EditorialHero({
 
       <Link href={storyHref(lead)} className="hero-photo">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={lead.image} alt={lead.imageAlt} fetchPriority="high" />
+        <img src={lead.image} alt={lead.imageAlt} loading="eager" decoding="async" fetchPriority="high" />
         <div className="hero-photo-caption">
           <span>{(lead.kicker || lead.topic).toUpperCase()}</span>
           <span>{(lead.imageCredit || "CORPORATE NEWS").toUpperCase()}</span>
@@ -100,7 +100,7 @@ export function EditorialHero({
           IN THE SPOTLIGHT
         </div>
         {spotlight.map((item) => (
-          <ArticleCard key={item.slug} article={item} variant="compact" />
+          <ArticleCard key={item.slug} article={item} variant="compact" priority />
         ))}
         {perspective && (
           <div className="hero-rail-bottom">
@@ -226,7 +226,7 @@ export function CorporateWorld({
       <div className="world-feature-grid">
         <Link href={storyHref(feature)} className="world-image">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={feature.image} alt={feature.imageAlt} loading="eager" />
+          <img src={feature.image} alt={feature.imageAlt} loading="lazy" decoding="async" />
           <div>
             <span className="eyebrow">THE TRANSFORMATION OF INDIA INC</span>
             <h3>
@@ -379,7 +379,7 @@ export function EconomySection({
         </div>
         <Link href={sideHref} className="economy-image">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={sidePhoto} alt={sideAlt} loading="eager" />
+          <img src={sidePhoto} alt={sideAlt} loading="lazy" decoding="async" />
         </Link>
         <HeadlineList articles={headlines} />
       </div>
@@ -401,7 +401,7 @@ export function LeadershipSection({
       <div className="leadership-grid">
         <Link href={storyHref(feature)} className="leadership-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={feature.image} alt={feature.imageAlt} loading="eager" />
+          <img src={feature.image} alt={feature.imageAlt} loading="lazy" decoding="async" />
           <span>THE LEADERSHIP SERIES</span>
         </Link>
         <div className="leadership-copy">
@@ -441,7 +441,7 @@ export function OpinionSection({ items }: { items: PublicArticle[] }) {
             <p>{article.summary}</p>
             <div className="opinion-author">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {article.authorImage && <img src={article.authorImage} alt={article.authorName} loading="eager" />}
+              {article.authorImage && <img src={article.authorImage} alt={article.authorName} loading="lazy" decoding="async" />}
               <div>
                 {article.sourceUrl ? <span>{article.authorName}</span> : <Link href={`/author/${article.author}`}>{article.authorName}</Link>}
                 <span>{article.authorRole}</span>

@@ -50,7 +50,7 @@ export function ArticleCard({
           <img
             src={article.image}
             alt={article.imageAlt}
-            loading="eager"
+            loading={priority ? "eager" : "lazy"}
             decoding="async"
             fetchPriority={priority ? "high" : "auto"}
           />
