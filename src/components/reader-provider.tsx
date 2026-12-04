@@ -15,6 +15,10 @@ type ReaderProfile = {
   edition: "India" | "Global";
 };
 
+import type { SiteLang } from "@/lib/i18n";
+
+export type ReadingTheme = "light" | "sepia" | "dark";
+
 type ReaderContextType = {
   openSearch: () => void;
   openSubscribe: () => void;
@@ -23,6 +27,10 @@ type ReaderContextType = {
   toggleSaved: (slug: string) => void;
   edition: string;
   setEdition: (edition: string) => void;
+  theme: ReadingTheme;
+  setTheme: (theme: ReadingTheme) => void;
+  lang: SiteLang;
+  setLang: (lang: SiteLang) => void;
   reader: ReaderProfile | null;
 };
 
@@ -47,6 +55,8 @@ export function ReaderProvider({
   const [searching, setSearching] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [edition, setEdition] = useState("India");
+  const [theme, setThemeState] = useState<ReadingTheme>("light");
+  const [lang, setLangState] = useState<SiteLang>("en");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -61,8 +71,18 @@ export function ReaderProvider({
       try {
         const localSaved = JSON.parse(localStorage.getItem("cn-saved") || "[]");
         const localEdition = localStorage.getItem("cn-edition") || "India";
+        const localTheme = (localStorage.getItem("cn-theme") as ReadingTheme) || "light";
+        const localLang = (localStorage.getItem("cn-lang") as SiteLang) || "en";
         if (active && Array.isArray(localSaved)) setSaved(localSaved);
         if (active && localEdition) setEdition(localEdition);
+        if (active && ["light", "sepia", "dark"].includes(localTheme)) {
+          setThemeState(localTheme);
+          document.documentElement.setAttribute("data-theme", localTheme);
+        }
+        if (active && (localLang === "en" || localLang === "hi")) {
+          setLangState(localLang);
+          document.documentElement.lang = localLang;
+        }
 
         const res = await fetch("/api/reader/auth", { cache: "no-store" });
         if (res.ok && active) {
@@ -80,6 +100,10 @@ export function ReaderProvider({
       }
     }
     void hydrateReader();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
 
     const shortcut = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -158,10 +182,17 @@ export function ReaderProvider({
 
   async function toggleSaved(slug: string) {
     setSaved((prev) => {
-      const next = prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug];
+      const adding = !prev.includes(slug);
+      const next = adding ? [...prev, slug] : prev.filter((s) => s !== slug);
       try {
         localStorage.setItem("cn-saved", JSON.stringify(next));
       } catch {}
+      if (adding && "serviceWorker" in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({
+          type: "CACHE_ARTICLE",
+          url: `/article/${slug}`,
+        });
+      }
       return next;
     });
 
@@ -191,6 +222,26 @@ export function ReaderProvider({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ edition: value }),
       }).catch(() => {});
+    }
+  }
+
+  function updateTheme(nextTheme: ReadingTheme) {
+    setThemeState(nextTheme);
+    try {
+      localStorage.setItem("cn-theme", nextTheme);
+    } catch {}
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", nextTheme);
+    }
+  }
+
+  function updateLang(nextLang: SiteLang) {
+    setLangState(nextLang);
+    try {
+      localStorage.setItem("cn-lang", nextLang);
+    } catch {}
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = nextLang;
     }
   }
 
@@ -247,6 +298,10 @@ export function ReaderProvider({
         toggleSaved,
         edition,
         setEdition: updateEdition,
+        theme,
+        setTheme: updateTheme,
+        lang,
+        setLang: updateLang,
         reader,
       }}
     >

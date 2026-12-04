@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronDown, Search, UserRound, Menu, X, ArrowUpRight } from "lucide-react";
+import { ChevronDown, Search, UserRound, Menu, X, ArrowUpRight, Sun, Moon, BookOpen, Languages } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { useReader } from "@/components/reader-provider";
+import { t } from "@/lib/i18n";
 import type { PublicCategory } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
@@ -27,7 +28,8 @@ const subnav = [
 export function Header({ categories }: { categories: PublicCategory[] }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { openSearch, openSubscribe, openAccount, edition, setEdition, reader } = useReader();
+  const { openSearch, openSubscribe, openAccount, edition, setEdition, theme, setTheme, lang, setLang, reader } = useReader();
+  const nextTheme = theme === "light" ? "sepia" : theme === "sepia" ? "dark" : "light";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
 
@@ -56,19 +58,41 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
                 <option>India</option>
                 <option>Global</option>
               </select>
-              <span>Edition</span>
+              <span>{t(lang, "edition")}</span>
               <ChevronDown size={11} />
             </label>
           </div>
           <div className="utility-links">
-            <Link href="/live">Live Updates</Link>
-            <Link href="/wire">Open Wire</Link>
-            <Link href="/epaper">ePaper</Link>
-            <Link href="/#newsletter">Newsletter</Link>
-            <Link href="/contact">Contact</Link>
-            <Link href="/admin">Newsroom Admin</Link>
+            <Link href="/live">{t(lang, "liveUpdates")}</Link>
+            <Link href="/wire">{t(lang, "openWire")}</Link>
+            <Link href="/stories">{t(lang, "stories")}</Link>
+            <Link href="/podcasts">{t(lang, "podcasts")}</Link>
+            <Link href="/epaper">{t(lang, "epaper")}</Link>
+            <Link href="/#newsletter">{t(lang, "newsletter")}</Link>
+            <Link href="/contact">{t(lang, "contact")}</Link>
+            <Link href="/admin">{t(lang, "newsroomAdmin")}</Link>
+            <button
+              type="button"
+              onClick={() => setLang(lang === "en" ? "hi" : "en")}
+              title="Switch language (English / Hindi)"
+              aria-label="Switch language"
+            >
+              <Languages size={11} />
+              <span>{lang === "en" ? "हिंदी" : "EN"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme(nextTheme)}
+              title={`Reading theme: ${theme} (click to switch to ${nextTheme})`}
+              aria-label={`Switch reading theme (current: ${theme})`}
+            >
+              {theme === "light" && <Sun size={11} />}
+              {theme === "sepia" && <BookOpen size={11} />}
+              {theme === "dark" && <Moon size={11} />}
+              <span style={{ textTransform: "capitalize" }}>{theme}</span>
+            </button>
             <button onClick={openAccount}>
-              {reader ? reader.name.split(" ")[0] : "Sign In"} <ArrowUpRight size={11} />
+              {reader ? reader.name.split(" ")[0] : t(lang, "signIn")} <ArrowUpRight size={11} />
             </button>
           </div>
         </div>

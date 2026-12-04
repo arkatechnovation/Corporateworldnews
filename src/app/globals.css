@@ -165,3 +165,54 @@
 .admin-preview-content img{max-width:100%}
 .admin-live-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:760px){.admin-live-layout{grid-template-columns:1fr}.admin-preview-content{padding:16px}.admin-preview-toolbar{flex-wrap:wrap}.admin-preview-content h1{font-size:30px}}
+
+/* Reader Themes: Sepia & Dark */
+html[data-theme="sepia"]{--ink:#2c2216;--muted:#6d5c46;--line:#dfd3be;--surface:#efe6d5;--gold-light:#eadbc2}
+html[data-theme="sepia"] body{background:#f5eedc;color:var(--ink)}
+html[data-theme="sepia"] .site-header,
+html[data-theme="sepia"] .main-nav-wrap,
+html[data-theme="sepia"] .market-strip,
+html[data-theme="sepia"] .newsletter-section,
+html[data-theme="sepia"] .dialog,
+html[data-theme="sepia"] .epaper-issue,
+html[data-theme="sepia"] .back-to-top{background:#f5eedc}
+html[data-theme="sepia"] .secondary-nav,
+html[data-theme="sepia"] .site-footer,
+html[data-theme="sepia"] .nav-dropdown{background:#efe6d5}
+html[data-theme="sepia"] .article-body{color:#35291a}
+html[data-theme="sepia"] .article-body blockquote{color:#2c2216}
+
+html[data-theme="dark"]{--ink:#ededec;--muted:#a3a3a0;--line:#2b2b2e;--surface:#18181b;--gold-light:#262118;--gold-dark:#e0b56d}
+html[data-theme="dark"] body{background:#111113;color:var(--ink)}
+html[data-theme="dark"] .site-header,
+html[data-theme="dark"] .main-nav-wrap,
+html[data-theme="dark"] .market-strip,
+html[data-theme="dark"] .newsletter-section,
+html[data-theme="dark"] .dialog,
+html[data-theme="dark"] .epaper-issue,
+html[data-theme="dark"] .back-to-top,
+html[data-theme="dark"] .mobile-nav{background:#111113;color:var(--ink)}
+html[data-theme="dark"] .secondary-nav,
+html[data-theme="dark"] .site-footer,
+html[data-theme="dark"] .nav-dropdown,
+html[data-theme="dark"] .admin-card{background:#18181b;color:var(--ink)}
+html[data-theme="dark"] .edition-select select{color:var(--ink)}
+html[data-theme="dark"] .edition-select select option{background:#18181b;color:var(--ink)}
+html[data-theme="dark"] .newsletter-input,
+html[data-theme="dark"] .reader-form input,
+html[data-theme="dark"] .contact-form input,
+html[data-theme="dark"] .contact-form textarea,
+html[data-theme="dark"] .contact-form select,
+html[data-theme="dark"] .admin-select,
+html[data-theme="dark"] .admin-input{background:#18181b;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .article-body,
+html[data-theme="dark"] .article-summary,
+html[data-theme="dark"] .article-subtitle,
+html[data-theme="dark"] .hero-lead>p,
+html[data-theme="dark"] .info-content p,
+html[data-theme="dark"] .epaper-grid p,
+html[data-theme="dark"] .epaper-bottom p{color:#c5c5c2}
+html[data-theme="dark"] .article-body blockquote{color:#f2e5cf}
+html[data-theme="dark"] .premium-tag,
+html[data-theme="dark"] .hero-photo-badge,
+html[data-theme="dark"] .leadership-photo>span{background:#18181b;color:var(--ink)}

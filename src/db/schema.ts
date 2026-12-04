@@ -390,3 +390,39 @@ export const adminAuditLogs = pgTable(
   },
   (table) => [index("admin_audit_logs_created_idx").on(table.createdAt)]
 );
+
+export const videoStories = pgTable("video_stories", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 200 }).notNull().unique(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  category: varchar("category", { length: 60 }).notNull().default("Markets"),
+  videoUrl: text("video_url"),
+  posterUrl: text("poster_url").notNull(),
+  durationLabel: varchar("duration_label", { length: 24 }).notNull().default("0:45"),
+  slides: jsonb("slides")
+    .$type<Array<{ headline: string; caption: string; imageUrl?: string }>>()
+    .notNull()
+    .default([]),
+  articleSlug: varchar("article_slug", { length: 220 }),
+  isPublished: boolean("is_published").notNull().default(true),
+  publishedAt: timestamp("published_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const podcastEpisodes = pgTable("podcast_episodes", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 200 }).notNull().unique(),
+  title: text("title").notNull(),
+  showName: varchar("show_name", { length: 120 }).notNull().default("Morning Market Brief"),
+  hostName: varchar("host_name", { length: 120 }).notNull().default("Corporate News Desk"),
+  summary: text("summary").notNull(),
+  audioUrl: text("audio_url").notNull(),
+  coverUrl: text("cover_url").notNull(),
+  durationSeconds: integer("duration_seconds").notNull().default(420),
+  durationLabel: varchar("duration_label", { length: 24 }).notNull().default("07:00"),
+  episodeNumber: integer("episode_number").notNull().default(1),
+  isPublished: boolean("is_published").notNull().default(true),
+  publishedAt: timestamp("published_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

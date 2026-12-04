@@ -61,6 +61,18 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
   const [authorId, setAuthorId] = useState<number>(0);
   const [edition, setEdition] = useState<EditionScope>("both");
   const [status, setStatus] = useState<ArticleStatus>("draft");
+  const [scheduledFor, setScheduledFor] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<{
+    provider: string;
+    seoTitle: string;
+    seoDescription: string;
+    summary: string;
+    keyTakeaways: string[];
+    headlineVariants: string[];
+  } | null>(null);
   const [imageUrl, setImageUrl] = useState(
     "https://images.pexels.com/photos/31713110/pexels-photo-31713110.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=900&w=1400"
   );
@@ -110,6 +122,9 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
           setAuthorId(a.authorId);
           setEdition(a.edition);
           setStatus(a.status);
+          setScheduledFor(a.scheduledFor ? new Date(a.scheduledFor).toISOString().slice(0, 16) : "");
+          setSeoTitle(a.seoTitle || "");
+          setSeoDescription(a.seoDescription || "");
           savedStatus.current = a.status;
           setImageUrl(a.imageUrl);
           setImageAlt(a.imageAlt);
@@ -144,6 +159,9 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
       authorId,
       edition,
       status: overrides?.status ?? status,
+      scheduledFor: (overrides?.status ?? status) === "scheduled" && scheduledFor ? new Date(scheduledFor).toISOString() : null,
+      seoTitle: seoTitle || null,
+      seoDescription: seoDescription || null,
       imageUrl,
       imageAlt: imageAlt || title,
       imageCaption,
@@ -177,6 +195,9 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
       isPremium,
       kicker,
       selectedTagIds,
+      scheduledFor,
+      seoDescription,
+      seoTitle,
       slug,
       status,
       summary,
@@ -204,7 +225,26 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
         }
       } catch {}
     }, 3500);
-    return () => {
+    async function runAiAssistant() {
+    setAiLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/articles/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, summary, topic, contentBlocks }),
+      });
+      if (!res.ok) throw new Error("AI assistant request failed.");
+      const data = await res.json();
+      setAiResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate AI suggestions.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  return () => {
       if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
     };
   }, [articleId, buildPayload, status, summary, title]);
@@ -263,7 +303,26 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
       }
     };
     window.addEventListener("keydown", onShortcut);
-    return () => window.removeEventListener("keydown", onShortcut);
+    async function runAiAssistant() {
+    setAiLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/articles/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, summary, topic, contentBlocks }),
+      });
+      if (!res.ok) throw new Error("AI assistant request failed.");
+      const data = await res.json();
+      setAiResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate AI suggestions.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  return () => window.removeEventListener("keydown", onShortcut);
   }, [handleSave, previewOpen]);
 
   async function restoreRevision(revId: number) {
@@ -286,6 +345,25 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
   if (loading) return <div className="admin-card">Loading story studio…</div>;
 
   const activeCategory = tax.categories.find((c) => c.id === categoryId);
+
+  async function runAiAssistant() {
+    setAiLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/articles/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, summary, topic, contentBlocks }),
+      });
+      if (!res.ok) throw new Error("AI assistant request failed.");
+      const data = await res.json();
+      setAiResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate AI suggestions.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   return (
     <div>
@@ -497,6 +575,18 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
               </select>
             </label>
 
+            {status === "scheduled" && (
+              <label style={{ fontSize: 12, display: "grid", gap: 4 }}>
+                Publish At (Scheduled Time)
+                <input
+                  type="datetime-local"
+                  className="admin-input"
+                  value={scheduledFor}
+                  onChange={(e) => setScheduledFor(e.target.value)}
+                />
+              </label>
+            )}
+
             <label style={{ fontSize: 12, display: "grid", gap: 4 }}>
               Category
               <select
@@ -618,6 +708,84 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
           </div>
 
           <div className="admin-card" style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+                <Sparkles size={15} color="#946b2d" /> AI Editorial Assistant
+              </h2>
+              <button
+                type="button"
+                className="outline-button"
+                style={{ fontSize: 11, padding: "4px 10px" }}
+                disabled={aiLoading}
+                onClick={() => void runAiAssistant()}
+              >
+                {aiLoading ? "Generating…" : "Suggest"}
+              </button>
+            </div>
+
+            <label style={{ fontSize: 12, display: "grid", gap: 4 }}>
+              SEO Title
+              <input
+                className="admin-input"
+                placeholder="Search engine title (<= 65 chars)"
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+              />
+            </label>
+            <label style={{ fontSize: 12, display: "grid", gap: 4 }}>
+              SEO Meta Description
+              <textarea
+                className="admin-textarea"
+                rows={2}
+                placeholder="Meta description (<= 155 chars)"
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+              />
+            </label>
+
+            {aiResult && (
+              <div style={{ display: "grid", gap: 8, paddingTop: 6, borderTop: "1px solid var(--line)", fontSize: 11 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ color: "var(--muted)" }}>A/B Headline Variants</span>
+                  <button
+                    type="button"
+                    className="outline-button"
+                    style={{ fontSize: 10, padding: "2px 8px" }}
+                    onClick={() => {
+                      setSeoTitle(aiResult.seoTitle);
+                      setSeoDescription(aiResult.seoDescription);
+                      if (aiResult.summary) setSummary(aiResult.summary);
+                      if (aiResult.keyTakeaways?.length) setTakeawaysText(aiResult.keyTakeaways.join("\n"));
+                    }}
+                  >
+                    Apply All
+                  </button>
+                </div>
+                {aiResult.headlineVariants?.map((variant, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setTitle(variant);
+                      if (!slugTouched) setSlug(slugify(variant));
+                    }}
+                    style={{
+                      textAlign: "left",
+                      padding: "6px 8px",
+                      border: "1px solid var(--line)",
+                      background: "var(--bg-elevated, #faf9f7)",
+                      cursor: "pointer",
+                      fontSize: 11,
+                    }}
+                  >
+                    Use: <strong>{variant}</strong>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="admin-card" style={{ display: "grid", gap: 10 }}>
             <h2 style={{ margin: 0 }}>Cover Media</h2>
             {imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -672,7 +840,26 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {tax.tags.map((t) => {
                 const active = selectedTagIds.includes(t.id);
-                return (
+                async function runAiAssistant() {
+    setAiLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/articles/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, summary, topic, contentBlocks }),
+      });
+      if (!res.ok) throw new Error("AI assistant request failed.");
+      const data = await res.json();
+      setAiResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate AI suggestions.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  return (
                   <button
                     key={t.id}
                     type="button"

@@ -20,6 +20,9 @@ import {
   LogOut,
   Plus,
   Rss,
+  BarChart3,
+  UserCog,
+  Film,
 } from "lucide-react";
 import { canAccessAdminPath, firstAdminPath } from "@/lib/admin-access";
 import type { StaffRole } from "@/lib/types";
@@ -44,9 +47,12 @@ const NAV_ITEMS = [
   { href: "/admin/frontpage", label: "Homepage Layout", icon: LayoutGrid },
   { href: "/admin/markets", label: "Market Data", icon: TrendingUp },
   { href: "/admin/media", label: "Media Library", icon: ImageIcon },
+  { href: "/admin/multimedia", label: "Video & Podcasts", icon: Film },
   { href: "/admin/taxonomy", label: "Categories, Authors & Tags", icon: Tags },
   { href: "/admin/epaper", label: "ePaper Editions", icon: Newspaper },
   { href: "/admin/audience", label: "Readers & Website Pages", icon: Users },
+  { href: "/admin/analytics", label: "Analytics Dashboard", icon: BarChart3 },
+  { href: "/admin/staff", label: "Staff & Roles", icon: UserCog },
   { href: "/admin/team", label: "Team & Permissions", icon: Users },
   { href: "/admin/audit", label: "Activity Log", icon: ShieldCheck },
 ];
