@@ -81,9 +81,9 @@ export default function AdminBreakingPage() {
     <div>
       <div className="admin-header">
         <div>
-          <span className="eyebrow">REAL-TIME TICKER</span>
-          <h1>Breaking News Desk</h1>
-          <p>Push urgent alerts directly to the top of the homepage and live pulse API in under a second.</p>
+          <span className="eyebrow">URGENT UPDATES</span>
+          <h1>Breaking News</h1>
+          <p>Write a short urgent headline and choose when it should stop appearing at the top of the website.</p>
         </div>
       </div>
 

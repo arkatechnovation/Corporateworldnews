@@ -8,6 +8,7 @@ import {
   STAFF_COOKIE,
   verifyPassword,
 } from "@/lib/auth";
+import { firstAdminPath } from "@/lib/admin-access";
 import { recordAudit } from "@/lib/admin-helpers";
 import type { StaffRole } from "@/lib/types";
 
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
     });
 
     const res = NextResponse.json({
+      redirectTo: firstAdminPath({ role: user.role as StaffRole, menuAccess: user.menuAccess }) ?? "/admin",
       user: {
         id: user.id,
         name: user.name,

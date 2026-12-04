@@ -9,7 +9,7 @@ import type { LiveHighlight } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "live");
   if (errorResponse) return errorResponse;
 
   const [blogs, entries, authorRows] = await Promise.all([
@@ -34,7 +34,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("reporter");
+  const { session, errorResponse } = await requireStaff("reporter", "live");
   if (errorResponse || !session) return errorResponse!;
 
   try {
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "live");
   if (errorResponse || !session) return errorResponse!;
 
   try {

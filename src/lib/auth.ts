@@ -65,6 +65,7 @@ export async function getStaffSession() {
       name: staffUsers.name,
       email: staffUsers.email,
       role: staffUsers.role,
+      menuAccess: staffUsers.menuAccess,
       avatarUrl: staffUsers.avatarUrl,
       isActive: staffUsers.isActive,
     })

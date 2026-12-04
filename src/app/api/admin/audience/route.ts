@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
-import { db, newsletterSubscribers, contactMessages, staticPages, adminAuditLogs } from "@/db";
+import { db, newsletterSubscribers, contactMessages, staticPages } from "@/db";
 import { requireStaff, recordAudit } from "@/lib/admin-helpers";
 import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "audience");
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);
@@ -31,18 +31,17 @@ export async function GET(request: Request) {
     });
   }
 
-  const [subscribers, messages, pages, logs] = await Promise.all([
+  const [subscribers, messages, pages] = await Promise.all([
     db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt)).limit(200),
     db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt)).limit(200),
     db.select().from(staticPages),
-    db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(100),
   ]);
 
-  return NextResponse.json({ subscribers, messages, pages, logs });
+  return NextResponse.json({ subscribers, messages, pages });
 }
 
 export async function PATCH(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "audience");
   if (errorResponse || !session) return errorResponse!;
 
   try {

@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { db, adminAuditLogs } from "@/db";
 import { getStaffSession, hasMinRole } from "@/lib/auth";
 import type { StaffRole } from "@/lib/types";
+import { canAccessModule, type AdminModule } from "@/lib/admin-access";
 
-export async function requireStaff(minRole: StaffRole = "reporter") {
+export async function requireStaff(minRole: StaffRole = "reporter", modules?: AdminModule | AdminModule[]) {
   const session = await getStaffSession();
   if (!session) {
     return {
@@ -11,7 +12,7 @@ export async function requireStaff(minRole: StaffRole = "reporter") {
       errorResponse: NextResponse.json({ error: "Authentication required." }, { status: 401 }),
     };
   }
-  if (!hasMinRole(session.role, minRole)) {
+  if (!hasMinRole(session.role, minRole) || (modules && !(Array.isArray(modules) ? modules : [modules]).some(module => canAccessModule(session, module)))) {
     return {
       session: null,
       errorResponse: NextResponse.json({ error: "Insufficient permissions." }, { status: 403 }),

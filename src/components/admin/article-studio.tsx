@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, History, Lock, Save, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, Eye, ExternalLink, History, Lock, Save, Send, Sparkles } from "lucide-react";
 import type { ArticleContentDoc, ArticleFormat, ArticleStatus, EditionScope } from "@/lib/types";
 import { slugify } from "@/lib/utils";
+import { ContentPreview } from "@/components/admin/content-preview";
+import { ArticleBlockRenderer } from "@/components/article-blocks";
 import { TiptapArticleEditor } from "@/components/admin/tiptap-editor";
 
 type TaxonomyBundle = {
@@ -45,6 +47,8 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
   const [revisions, setRevisions] = useState<RevisionItem[]>([]);
   const [otherLock, setOtherLock] = useState<string | null>(null);
   const [showRevisions, setShowRevisions] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const savedStatus = useRef<ArticleStatus>("draft");
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -76,12 +80,10 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
 
   useEffect(() => {
     async function loadInitial() {
-      const [taxRes, mediaRes] = await Promise.all([
-        fetch("/api/admin/taxonomy"),
-        fetch("/api/admin/media"),
-      ]);
+      const taxRes = await fetch("/api/admin/articles/options");
       if (taxRes.ok) {
-        const td: TaxonomyBundle = await taxRes.json();
+        const td: TaxonomyBundle & { assets: MediaOption[] } = await taxRes.json();
+        setMediaList(td.assets || []);
         setTax(td);
         if (!articleId) {
           if (td.categories[0]) {
@@ -90,10 +92,6 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
           }
           if (td.authors[0]) setAuthorId(td.authors[0].id);
         }
-      }
-      if (mediaRes.ok) {
-        const md = await mediaRes.json();
-        setMediaList(md.assets || []);
       }
 
       if (articleId) {
@@ -112,6 +110,7 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
           setAuthorId(a.authorId);
           setEdition(a.edition);
           setStatus(a.status);
+          savedStatus.current = a.status;
           setImageUrl(a.imageUrl);
           setImageAlt(a.imageAlt);
           setImageCaption(a.imageCaption || "");
@@ -189,7 +188,7 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
 
   // 3-second debounced autosave when editing an existing draft
   useEffect(() => {
-    if (!articleId || !mounted.current || !title.trim() || !summary.trim()) return;
+    if (!articleId || !mounted.current || status !== "draft" || savedStatus.current !== "draft" || !title.trim() || !summary.trim()) return;
     if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
     autosaveTimer.current = window.setTimeout(async () => {
       try {
@@ -208,7 +207,7 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
     return () => {
       if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
     };
-  }, [articleId, buildPayload, summary, title]);
+  }, [articleId, buildPayload, status, summary, title]);
 
   const handleSave = useCallback(
     async (targetStatus?: ArticleStatus, bumpTimestamp = false) => {
@@ -227,7 +226,8 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to save article.");
 
-        if (targetStatus) setStatus(targetStatus);
+        savedStatus.current = data.article.status;
+        setStatus(data.article.status);
         setSlug(data.article.slug);
         setSaveNote(
           targetStatus === "published" ? "Published live to public site!" : "Saved cleanly."
@@ -253,6 +253,7 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
 
   useEffect(() => {
     const onShortcut = (e: KeyboardEvent) => {
+      if (previewOpen) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         void handleSave();
@@ -263,7 +264,7 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
     };
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
-  }, [handleSave]);
+  }, [handleSave, previewOpen]);
 
   async function restoreRevision(revId: number) {
     if (!articleId) return;
@@ -301,6 +302,7 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="outline-button" onClick={() => setPreviewOpen(true)}><Eye size={14} /> Preview Article</button>
           {articleId && (
             <>
               <button
@@ -339,6 +341,19 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
           </button>
         </div>
       </div>
+
+      {previewOpen && <ContentPreview title="Article Preview" onClose={() => setPreviewOpen(false)}>
+        <article>
+          <header className="article-header"><span className="eyebrow">{activeCategory?.name || "News"}{isPremium ? " ? Premium" : ""}</span><h1>{title || "Untitled article"}</h1><p className="article-subtitle">{summary}</p><p>By {tax.authors.find(author => author.id === authorId)?.name || "Corporate News"}</p></header>
+          {imageUrl && <figure className="article-cover">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt={imageAlt || title} />
+            <figcaption>{imageCaption} {imageCredit}</figcaption>
+          </figure>}
+          <ArticleBlockRenderer doc={contentBlocks} keyTakeaways={takeawaysText.split("\n").map(line => line.trim()).filter(Boolean)} />
+          {correctionNote && <p className="correction-box">Correction: {correctionNote}</p>}
+        </article>
+      </ContentPreview>}
 
       {otherLock && (
         <div className="correction-box" style={{ marginBottom: 16 }}>
@@ -435,7 +450,7 @@ export function ArticleStudio({ articleId }: { articleId?: number }) {
           </div>
 
           <div className="admin-card">
-            <h2 style={{ marginBottom: 10 }}>Story Body (Structured JSONB Blocks)</h2>
+            <h2 style={{ marginBottom: 10 }}>Article Body</h2>
             <TiptapArticleEditor doc={contentBlocks} onChange={setContentBlocks} />
           </div>
 

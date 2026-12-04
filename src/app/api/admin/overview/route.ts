@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import {
   db,
   articles,
@@ -10,13 +10,17 @@ import {
   contactMessages,
   adminAuditLogs,
 } from "@/db";
+import { canAccessModule, type AdminModule } from "@/lib/admin-access";
 import { requireStaff } from "@/lib/admin-helpers";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { errorResponse } = await requireStaff("reporter");
-  if (errorResponse) return errorResponse;
+  const { session, errorResponse } = await requireStaff("reporter", "dashboard");
+  if (errorResponse || !session) return errorResponse!;
+
+  const read = <T>(moduleId: AdminModule, query: PromiseLike<T[]>): PromiseLike<T[]> =>
+    canAccessModule(session, moduleId) ? query : Promise.resolve([]);
 
   const [
     statusCounts,
@@ -28,20 +32,20 @@ export async function GET() {
     recentLogs,
     recentArticles,
   ] = await Promise.all([
-    db
+    read("articles", db
       .select({ status: articles.status, count: sql<number>`count(*)::int` })
       .from(articles)
-      .groupBy(articles.status),
-    db.select().from(breakingAlerts).where(eq(breakingAlerts.isActive, true)).orderBy(desc(breakingAlerts.updatedAt)),
-    db.select().from(liveBlogs).where(eq(liveBlogs.status, "live")),
-    db.select().from(marketInstruments).orderBy(desc(marketInstruments.updatedAt)).limit(5),
-    db.select({ count: sql<number>`count(*)::int` }).from(newsletterSubscribers),
-    db
+      .groupBy(articles.status)),
+    read("breaking", db.select({ id: breakingAlerts.id, label: breakingAlerts.label, headline: breakingAlerts.headline, isActive: breakingAlerts.isActive }).from(breakingAlerts).where(and(eq(breakingAlerts.isActive, true), lte(breakingAlerts.startsAt, new Date()), or(isNull(breakingAlerts.expiresAt), gt(breakingAlerts.expiresAt, new Date())))).orderBy(desc(breakingAlerts.updatedAt))),
+    read("live", db.select({ id: liveBlogs.id, slug: liveBlogs.slug, title: liveBlogs.title }).from(liveBlogs).where(eq(liveBlogs.status, "live"))),
+    read("markets", db.select({ updatedAt: sql<Date | null>`max(${marketInstruments.updatedAt})` }).from(marketInstruments)),
+    read("audience", db.select({ count: sql<number>`count(*)::int` }).from(newsletterSubscribers)),
+    read("audience", db
       .select({ count: sql<number>`count(*)::int` })
       .from(contactMessages)
-      .where(eq(contactMessages.status, "new")),
-    db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(12),
-    db
+      .where(eq(contactMessages.status, "new"))),
+    read("audit", db.select({ id: adminAuditLogs.id, staffName: adminAuditLogs.staffName, action: adminAuditLogs.action, entityType: adminAuditLogs.entityType, createdAt: adminAuditLogs.createdAt }).from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(12)),
+    read("articles", db
       .select({
         id: articles.id,
         slug: articles.slug,
@@ -52,7 +56,7 @@ export async function GET() {
       })
       .from(articles)
       .orderBy(desc(articles.updatedAt))
-      .limit(8),
+      .limit(8)),
   ]);
 
   const countsByStatus: Record<string, number> = {};
@@ -61,13 +65,13 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    counts: countsByStatus,
-    activeAlerts,
-    activeLive,
-    marketLastUpdated: marketRows[0]?.updatedAt ?? null,
-    subscriberCount: subscriberCount[0]?.count ?? 0,
-    unreadMessages: unreadMessages[0]?.count ?? 0,
-    recentLogs,
-    recentArticles,
+    counts: canAccessModule(session, "articles") ? countsByStatus : {},
+    activeAlerts: canAccessModule(session, "breaking") ? activeAlerts : [],
+    activeLive: canAccessModule(session, "live") ? activeLive : [],
+    marketLastUpdated: canAccessModule(session, "markets") ? marketRows[0]?.updatedAt ?? null : null,
+    subscriberCount: canAccessModule(session, "audience") ? subscriberCount[0]?.count ?? 0 : 0,
+    unreadMessages: canAccessModule(session, "audience") ? unreadMessages[0]?.count ?? 0 : 0,
+    recentLogs: canAccessModule(session, "audit") ? recentLogs : [],
+    recentArticles: canAccessModule(session, "articles") ? recentArticles : [],
   });
 }

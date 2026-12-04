@@ -42,14 +42,21 @@ const createArticleSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "articles");
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");
   const category = searchParams.get("category");
   const q = searchParams.get("q")?.trim();
-  const limit = Math.min(Number(searchParams.get("limit") || "100"), 200);
+  const pagination = z.object({
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+  }).safeParse(Object.fromEntries(
+    ["limit", "page"].flatMap((key) => searchParams.has(key) ? [[key, searchParams.get(key)]] : [])
+  ));
+  if (!pagination.success) return NextResponse.json({ error: "Invalid page or page size." }, { status: 400 });
+  const { limit, page } = pagination.data;
 
   const conditions = [];
   if (status && status !== "all") conditions.push(eq(articles.status, status));
@@ -59,7 +66,8 @@ export async function GET(request: Request) {
       .from(categories)
       .where(eq(categories.slug, category))
       .limit(1);
-    if (cat) conditions.push(eq(articles.categoryId, cat.id));
+    if (!cat) return NextResponse.json({ articles: [], page, hasMore: false });
+    conditions.push(eq(articles.categoryId, cat.id));
   }
   if (q) {
     conditions.push(or(ilike(articles.title, `%${q}%`), ilike(articles.slug, `%${q}%`), ilike(articles.topic, `%${q}%`))!);
@@ -67,7 +75,13 @@ export async function GET(request: Request) {
 
   const rows = await db
     .select({
-      article: articles,
+      id: articles.id,
+      slug: articles.slug,
+      title: articles.title,
+      status: articles.status,
+      isPremium: articles.isPremium,
+      isBreaking: articles.isBreaking,
+      updatedAt: articles.updatedAt,
       categoryName: categories.shortName,
       categorySlug: categories.slug,
       authorName: authors.name,
@@ -77,20 +91,18 @@ export async function GET(request: Request) {
     .innerJoin(authors, eq(articles.authorId, authors.id))
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(desc(articles.updatedAt), desc(articles.id))
-    .limit(limit);
+    .limit(limit + 1)
+    .offset((page - 1) * limit);
 
   return NextResponse.json({
-    articles: rows.map((r) => ({
-      ...r.article,
-      categoryName: r.categoryName,
-      categorySlug: r.categorySlug,
-      authorName: r.authorName,
-    })),
+    articles: rows.slice(0, limit),
+    page,
+    hasMore: rows.length > limit,
   });
 }
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("reporter");
+  const { session, errorResponse } = await requireStaff("reporter", "articles");
   if (errorResponse || !session) return errorResponse!;
 
   try {

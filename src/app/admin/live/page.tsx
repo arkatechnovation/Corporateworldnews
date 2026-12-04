@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { ContentPreview } from "@/components/admin/content-preview";
 import { useEffect, useState } from "react";
-import { ExternalLink, Pin, Plus, Radio, Send } from "lucide-react";
+import { Eye, ExternalLink, Pin, Plus, Radio, Send } from "lucide-react";
 
 type LiveBlogItem = {
   id: number;
@@ -37,6 +38,7 @@ export default function AdminLivePage() {
   const [newBlogTitle, setNewBlogTitle] = useState("");
   const [newBlogSummary, setNewBlogSummary] = useState("");
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<"blog" | "entry" | null>(null);
 
   async function load() {
     const res = await fetch("/api/admin/live", { cache: "no-store" });
@@ -136,15 +138,18 @@ export default function AdminLivePage() {
 
   return (
     <div>
+      {preview && <ContentPreview title={preview === "blog" ? "Live Blog Preview" : "Live Update Preview"} onClose={() => setPreview(null)}>
+        {preview === "blog" ? <article className="article-header"><span className="eyebrow">LIVE COVERAGE</span><h1>{newBlogTitle || "Untitled live blog"}</h1><p className="article-subtitle">{newBlogSummary}</p><p>Updates will appear here once you publish them.</p></article> : <article><span className="eyebrow">{activeBlog?.title}</span>{isPinned && <p className="status-pill">Pinned highlight</p>}<p>By {authors.find(author => author.id === entryAuthorId)?.name || "Corporate News"}</p><h2>{entryTitle || "Untitled update"}</h2><div className="article-body" style={{ whiteSpace: "pre-wrap" }}>{entryBody}</div></article>}
+      </ContentPreview>}
       <div className="admin-header">
         <div>
           <span className="eyebrow">MINUTE-BY-MINUTE COVERAGE</span>
-          <h1>Live Blog Desk</h1>
+          <h1>Live Blogs</h1>
           <p>Push live updates on RBI policy, markets, earnings or breaking news (`⌘+Enter` posts immediately).</p>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 18, alignItems: "start" }}>
+      <div className="admin-live-layout">
         <div style={{ display: "grid", gap: 16 }}>
           <div className="admin-card">
             <h2>Live Events</h2>
@@ -193,6 +198,7 @@ export default function AdminLivePage() {
                 value={newBlogSummary}
                 onChange={(e) => setNewBlogSummary(e.target.value)}
               />
+              <button className="outline-button" type="button" onClick={() => setPreview("blog")}><Eye size={14} /> Preview Blog</button>
               <button className="outline-button" type="submit" disabled={busy}>
                 <Plus size={14} /> Launch Live Blog
               </button>
@@ -270,6 +276,7 @@ export default function AdminLivePage() {
                     />
                     <Pin size={13} /> Pin to Key Highlights
                   </label>
+                  <button className="outline-button" type="button" onClick={() => setPreview("entry")}><Eye size={14} /> Preview Update</button>
                   <button className="gold-button" type="submit" disabled={busy}>
                     <Send size={14} /> {busy ? "Posting…" : "Post Live Update"}
                   </button>

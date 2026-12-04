@@ -24,7 +24,7 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
   email: varchar("email", { length: 254 }).notNull().unique(),
   source: varchar("source", { length: 32 }).notNull().default("newsletter"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [index("newsletter_subscribers_created_idx").on(table.createdAt)]);
 
 export const contactMessages = pgTable("contact_messages", {
   id: serial("id").primaryKey(),
@@ -34,7 +34,7 @@ export const contactMessages = pgTable("contact_messages", {
   message: text("message").notNull(),
   status: varchar("status", { length: 24 }).notNull().default("new"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [index("contact_messages_created_idx").on(table.createdAt), index("contact_messages_status_created_idx").on(table.status, table.createdAt)]);
 
 export const staffUsers = pgTable("staff_users", {
   id: serial("id").primaryKey(),
@@ -42,6 +42,7 @@ export const staffUsers = pgTable("staff_users", {
   email: varchar("email", { length: 254 }).notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: varchar("role", { length: 32 }).notNull().default("editor"),
+  menuAccess: jsonb("menu_access").$type<string[] | null>(),
   avatarUrl: text("avatar_url"),
   isActive: boolean("is_active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at"),
@@ -102,7 +103,7 @@ export const mediaAssets = pgTable("media_assets", {
   sourceType: varchar("source_type", { length: 24 }).notNull().default("pexels"),
   uploadedBy: integer("uploaded_by").references(() => staffUsers.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [index("media_assets_created_idx").on(table.createdAt)]);
 
 export const articles = pgTable(
   "articles",
@@ -148,6 +149,9 @@ export const articles = pgTable(
     index("articles_status_published_idx").on(table.status, table.publishedAt),
     index("articles_category_status_idx").on(table.categoryId, table.status, table.publishedAt),
     index("articles_author_status_idx").on(table.authorId, table.status, table.publishedAt),
+    index("articles_updated_id_idx").on(table.updatedAt, table.id),
+    index("articles_status_updated_id_idx").on(table.status, table.updatedAt, table.id),
+    index("articles_status_scheduled_idx").on(table.status, table.scheduledFor),
   ]
 );
 
@@ -161,7 +165,7 @@ export const articleTags = pgTable(
       .notNull()
       .references(() => tags.id, { onDelete: "cascade" }),
   },
-  (table) => [primaryKey({ columns: [table.articleId, table.tagId] })]
+  (table) => [primaryKey({ columns: [table.articleId, table.tagId] }), index("article_tags_tag_article_idx").on(table.tagId, table.articleId)]
 );
 
 export const articleRevisions = pgTable(
@@ -219,7 +223,7 @@ export const homepageSlots = pgTable(
     updatedBy: integer("updated_by").references(() => staffUsers.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (table) => [uniqueIndex("homepage_slots_zone_pos_idx").on(table.edition, table.zone, table.position)]
+  (table) => [uniqueIndex("homepage_slots_zone_pos_idx").on(table.edition, table.zone, table.position), index("homepage_slots_article_idx").on(table.articleId)]
 );
 
 export const breakingAlerts = pgTable("breaking_alerts", {
@@ -235,7 +239,7 @@ export const breakingAlerts = pgTable("breaking_alerts", {
   createdBy: integer("created_by").references(() => staffUsers.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => [index("breaking_alerts_active_priority_idx").on(table.isActive, table.priority, table.updatedAt)]);
 
 export const liveBlogs = pgTable("live_blogs", {
   id: serial("id").primaryKey(),
@@ -250,7 +254,7 @@ export const liveBlogs = pgTable("live_blogs", {
   endedAt: timestamp("ended_at"),
   createdBy: integer("created_by").references(() => staffUsers.id, { onDelete: "set null" }),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => [index("live_blogs_status_started_idx").on(table.status, table.startedAt)]);
 
 export const liveBlogEntries = pgTable(
   "live_blog_entries",
@@ -369,7 +373,7 @@ export const readerBookmarks = pgTable(
       .references(() => articles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [primaryKey({ columns: [table.readerId, table.articleId] })]
+  (table) => [primaryKey({ columns: [table.readerId, table.articleId] }), index("reader_bookmarks_article_idx").on(table.articleId)]
 );
 
 export const adminAuditLogs = pgTable(

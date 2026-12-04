@@ -20,7 +20,7 @@ const saveSlotsSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "frontpage");
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "frontpage");
   if (errorResponse || !session) return errorResponse!;
 
   try {

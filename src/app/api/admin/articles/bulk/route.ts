@@ -13,7 +13,7 @@ const bulkSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "articles");
   if (errorResponse || !session) return errorResponse!;
 
   try {

@@ -23,7 +23,7 @@ export default function AdminLoginPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Sign in failed.");
-      router.push("/admin");
+      router.push(data.redirectTo || "/admin");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
@@ -36,9 +36,9 @@ export default function AdminLoginPage() {
     <div className="admin-login-wrap">
       <div className="admin-login-card">
         <span className="eyebrow">CORPORATE NEWS · INTERNAL</span>
-        <h1 style={{ fontSize: 32, margin: "8px 0 8px" }}>Newsroom Terminal</h1>
+        <h1 style={{ fontSize: 32, margin: "8px 0 8px" }}>Admin Sign In</h1>
         <p style={{ fontSize: 12, color: "#666", marginBottom: 22 }}>
-          Sign in with your editorial staff credentials to manage stories, frontpage curation, live blogs and markets.
+          Sign in with your staff email and password to manage Corporate News.
         </p>
 
         <form onSubmit={onSubmit} style={{ display: "grid", gap: 14 }}>
@@ -65,7 +65,7 @@ export default function AdminLoginPage() {
           </label>
           {error && <p className="form-error">{error}</p>}
           <button className="gold-button" type="submit" disabled={busy}>
-            <Lock size={14} /> {busy ? "Signing in…" : "Enter Newsroom"} <ArrowRight size={15} />
+            <Lock size={14} /> {busy ? "Signing in…" : "Sign In"} <ArrowRight size={15} />
           </button>
         </form>
       </div>

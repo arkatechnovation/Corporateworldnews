@@ -129,9 +129,9 @@ export default function AdminMarketsPage() {
     <div>
       <div className="admin-header">
         <div>
-          <span className="eyebrow">DATA TERMINAL</span>
-          <h1>Markets Data Grid</h1>
-          <p>Edit Nifty, Sensex, Bank Nifty, commodities, currencies and top movers inline for instant live updates.</p>
+          <span className="eyebrow">MARKETS</span>
+          <h1>Market Data</h1>
+          <p>Update stock indices, company prices, currencies, and commodities. Saved changes appear on the website.</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <button className="outline-button" onClick={syncLiveFeeds} disabled={syncing}>

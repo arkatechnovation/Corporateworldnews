@@ -18,7 +18,7 @@ const createSchema = z.object({
 });
 
 export async function GET() {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "breaking");
   if (errorResponse) return errorResponse;
 
   const alerts = await db
@@ -30,7 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "breaking");
   if (errorResponse || !session) return errorResponse!;
 
   try {
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "breaking");
   if (errorResponse || !session) return errorResponse!;
 
   try {
@@ -105,7 +105,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "breaking");
   if (errorResponse || !session) return errorResponse!;
 
   const { searchParams } = new URL(request.url);

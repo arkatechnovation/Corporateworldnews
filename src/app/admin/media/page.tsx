@@ -92,9 +92,9 @@ export default function AdminMediaPage() {
     <div>
       <div className="admin-header">
         <div>
-          <span className="eyebrow">VISUAL ASSETS</span>
+          <span className="eyebrow">IMAGES</span>
           <h1>Media Library</h1>
-          <p>Upload editorial photography to local storage or register external image URLs with alt text and credits.</p>
+          <p>Add news images, a description for accessibility, and the photographer or source credit.</p>
         </div>
       </div>
 

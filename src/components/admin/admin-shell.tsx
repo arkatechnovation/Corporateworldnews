@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard,
   FileText,
@@ -21,6 +21,7 @@ import {
   Plus,
   Rss,
 } from "lucide-react";
+import { canAccessAdminPath, firstAdminPath } from "@/lib/admin-access";
 import type { StaffRole } from "@/lib/types";
 
 type StaffUser = {
@@ -28,31 +29,43 @@ type StaffUser = {
   name: string;
   email: string;
   role: StaffRole;
+  menuAccess: string[] | null;
 };
 
+const AdminUserContext = createContext<StaffUser | null>(null);
+export function useAdminUser() { return useContext(AdminUserContext); }
+
 const NAV_ITEMS = [
-  { href: "/admin", label: "Command Desk", icon: LayoutDashboard },
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/articles", label: "Articles", icon: FileText },
-  { href: "/admin/breaking", label: "Breaking Desk", icon: Zap },
-  { href: "/admin/wire", label: "Open News Wire", icon: Rss },
+  { href: "/admin/breaking", label: "Breaking News", icon: Zap },
+  { href: "/admin/wire", label: "News Sources", icon: Rss },
   { href: "/admin/live", label: "Live Blogs", icon: Radio },
-  { href: "/admin/frontpage", label: "Frontpage Slots", icon: LayoutGrid },
-  { href: "/admin/markets", label: "Markets Terminal", icon: TrendingUp },
+  { href: "/admin/frontpage", label: "Homepage Layout", icon: LayoutGrid },
+  { href: "/admin/markets", label: "Market Data", icon: TrendingUp },
   { href: "/admin/media", label: "Media Library", icon: ImageIcon },
-  { href: "/admin/taxonomy", label: "Authors & Tags", icon: Tags },
-  { href: "/admin/epaper", label: "ePaper Builder", icon: Newspaper },
-  { href: "/admin/audience", label: "Pages & Audience", icon: Users },
-  { href: "/admin/audit", label: "Audit Log", icon: ShieldCheck },
+  { href: "/admin/taxonomy", label: "Categories, Authors & Tags", icon: Tags },
+  { href: "/admin/epaper", label: "ePaper Editions", icon: Newspaper },
+  { href: "/admin/audience", label: "Readers & Website Pages", icon: Users },
+  { href: "/admin/team", label: "Team & Permissions", icon: Users },
+  { href: "/admin/audit", label: "Activity Log", icon: ShieldCheck },
 ];
 
+const NAV_GROUPS: Record<string, string> = {
+  "/admin": "Overview",
+  "/admin/articles": "Write & Publish",
+  "/admin/frontpage": "Website & Readers",
+  "/admin/team": "Administration",
+};
+
 const COMMANDS = [
-  { label: "New Article Studio", href: "/admin/articles/new", hint: "Write & publish" },
+  { label: "Write an Article", href: "/admin/articles/new", hint: "Write & publish" },
   { label: "Post Breaking News Alert", href: "/admin/breaking", hint: "Live ticker" },
-  { label: "Sync Open RSS Wire (RBI / Mint / Hindu)", href: "/admin/wire", hint: "Import releases" },
-  { label: "Push Live Blog Update", href: "/admin/live", hint: "Minute-by-minute" },
-  { label: "Curate Frontpage Slots", href: "/admin/frontpage", hint: "Hero & sections" },
-  { label: "Update Markets Terminal", href: "/admin/markets", hint: "Nifty / Sensex / Movers" },
-  { label: "Upload Media Asset", href: "/admin/media", hint: "Images & credits" },
+  { label: "Import News from Sources", href: "/admin/wire", hint: "Import releases" },
+  { label: "Add a Live Blog Update", href: "/admin/live", hint: "Minute-by-minute" },
+  { label: "Curate Homepage Layout", href: "/admin/frontpage", hint: "Hero & sections" },
+  { label: "Update Market Data", href: "/admin/markets", hint: "Nifty / Sensex / Movers" },
+  { label: "Add an Image", href: "/admin/media", hint: "Images & credits" },
   { label: "Build Today's ePaper", href: "/admin/epaper", hint: "Digital edition" },
   { label: "View Public Site", href: "/", hint: "Live frontpage" },
 ];
@@ -85,7 +98,7 @@ export function AdminShell({
     return <>{children}</>;
   }
 
-  const filteredCommands = COMMANDS.filter((c) =>
+  const filteredCommands = [...COMMANDS, ...NAV_ITEMS.filter(item => canAccessAdminPath(user, item.href)).filter(item => !COMMANDS.some(command => command.href === item.href)).map(item => ({ label: item.label, href: item.href, hint: "Open page" }))].filter(c => c.href === "/" || canAccessAdminPath(user, c.href)).filter((c) =>
     c.label.toLowerCase().includes(cmdQuery.toLowerCase())
   );
 
@@ -96,29 +109,33 @@ export function AdminShell({
   }
 
   return (
+    <AdminUserContext.Provider value={user}>
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <div className="admin-logo">
           <strong>Corporate News</strong>
-          <span>NEWSROOM TERMINAL</span>
+          <span>ADMIN PORTAL</span>
         </div>
 
         <nav className="admin-nav" aria-label="Admin navigation">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter(item => canAccessAdminPath(user, item.href)).map((item) => {
             const Icon = item.icon;
             const isActive =
               item.href === "/admin"
                 ? pathname === "/admin"
                 : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
+              <Fragment key={item.href}>
+              {NAV_GROUPS[item.href] && <span className="admin-nav-group">{NAV_GROUPS[item.href]}</span>}
               <Link
-                key={item.href}
+                aria-current={isActive ? "page" : undefined}
                 href={item.href}
                 className={isActive ? "active" : ""}
               >
                 <Icon size={15} />
                 <span>{item.label}</span>
               </Link>
+              </Fragment>
             );
           })}
         </nav>
@@ -127,7 +144,7 @@ export function AdminShell({
           <div>
             <strong style={{ color: "#fff", display: "block" }}>{user.name}</strong>
             <span style={{ textTransform: "uppercase", fontSize: 9, letterSpacing: "0.08em", color: "var(--gold)" }}>
-              {user.role.replace("_", " ")}
+              {user.role.replaceAll("_", " ")}
             </span>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
@@ -174,21 +191,21 @@ export function AdminShell({
             onClick={() => setCmdOpen(true)}
           >
             <Search size={14} />
-            <span>Quick newsroom jump…</span>
-            <kbd>⌘K</kbd>
+            <span>Find a page...</span>
+            <kbd>Ctrl K</kbd>
           </button>
 
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <Link href="/admin/breaking" className="outline-button" style={{ padding: "6px 12px", fontSize: 12 }}>
+            {canAccessAdminPath(user, "/admin/breaking") && <Link href="/admin/breaking" className="outline-button" style={{ padding: "6px 12px", fontSize: 12 }}>
               <Zap size={13} /> Breaking Alert
-            </Link>
-            <Link href="/admin/articles/new" className="gold-button" style={{ minHeight: 34, padding: "6px 14px", fontSize: 12 }}>
-              <Plus size={14} /> New Story
-            </Link>
+            </Link>}
+            {canAccessAdminPath(user, "/admin/articles") && <Link href="/admin/articles/new" className="gold-button" style={{ minHeight: 34, padding: "6px 14px", fontSize: 12 }}>
+              <Plus size={14} /> New Article
+            </Link>}
           </div>
         </header>
 
-        <main className="admin-content">{children}</main>
+        <main className="admin-content">{canAccessAdminPath(user, pathname) ? children : <div className="admin-card" role="alert"><h1>Access not available</h1><p>Your administrator has not enabled this page for your account.</p>{firstAdminPath(user) && <Link className="text-link" href={firstAdminPath(user)!}>Open an available page</Link>}</div>}</main>
       </div>
 
       {cmdOpen && (
@@ -197,7 +214,7 @@ export function AdminShell({
             className="dialog"
             role="dialog"
             aria-modal="true"
-            aria-label="Newsroom Command Palette"
+            aria-label="Find an admin page"
             onClick={(e) => e.stopPropagation()}
             style={{ padding: 22 }}
           >
@@ -205,12 +222,13 @@ export function AdminShell({
               <Search size={18} />
               <input
                 autoFocus
-                placeholder="Type a newsroom action…"
+                placeholder="Search admin pages..."
                 value={cmdQuery}
                 onChange={(e) => setCmdQuery(e.target.value)}
               />
             </div>
             <div className="search-suggestions" style={{ margin: "14px 0 0" }}>
+              {!filteredCommands.length && <p>No pages match your search.</p>}
               {filteredCommands.map((cmd) => (
                 <Link
                   key={cmd.href}
@@ -229,5 +247,6 @@ export function AdminShell({
         </div>
       )}
     </div>
+    </AdminUserContext.Provider>
   );
 }

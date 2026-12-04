@@ -9,7 +9,7 @@ import { requireStaff, recordAudit } from "@/lib/admin-helpers";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "media");
   if (errorResponse) return errorResponse;
 
   const assets = await db.select().from(mediaAssets).orderBy(desc(mediaAssets.createdAt)).limit(100);
@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("reporter");
+  const { session, errorResponse } = await requireStaff("reporter", "media");
   if (errorResponse || !session) return errorResponse!;
 
   try {
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { errorResponse } = await requireStaff("editor");
+  const { errorResponse } = await requireStaff("editor", "media");
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);

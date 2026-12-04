@@ -34,7 +34,7 @@ const createRowSchema = z.object({
 });
 
 export async function GET() {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "markets");
   if (errorResponse) return errorResponse;
 
   const rows = await db
@@ -46,7 +46,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  const { session, errorResponse } = await requireStaff("market_ops");
+  const { session, errorResponse } = await requireStaff("market_ops", "markets");
   if (errorResponse || !session) return errorResponse!;
   if (!canManageMarkets(session.role)) {
     return NextResponse.json({ error: "Insufficient market desk permissions." }, { status: 403 });
@@ -115,7 +115,7 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("market_ops");
+  const { session, errorResponse } = await requireStaff("market_ops", "markets");
   if (errorResponse || !session) return errorResponse!;
 
   try {

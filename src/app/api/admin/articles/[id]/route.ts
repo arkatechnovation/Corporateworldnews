@@ -50,7 +50,7 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, errorResponse } = await requireStaff("reporter");
+  const { session, errorResponse } = await requireStaff("reporter", "articles");
   if (errorResponse || !session) return errorResponse!;
 
   const id = Number((await context.params).id);
@@ -110,7 +110,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, errorResponse } = await requireStaff("reporter");
+  const { session, errorResponse } = await requireStaff("reporter", "articles");
   if (errorResponse || !session) return errorResponse!;
 
   const id = Number((await context.params).id);
@@ -275,7 +275,7 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "articles");
   if (errorResponse || !session) return errorResponse!;
 
   const id = Number((await context.params).id);

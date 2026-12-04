@@ -137,9 +137,9 @@ export default function AdminFrontpagePage() {
     <div>
       <div className="admin-header">
         <div>
-          <span className="eyebrow">VISUAL CURATION</span>
-          <h1>Frontpage Slot Manager</h1>
-          <p>Pin stories to specific homepage slots or reorder them. Unpinned slots auto-fill with latest coverage.</p>
+          <span className="eyebrow">HOMEPAGE</span>
+          <h1>Homepage Layout</h1>
+          <p>Choose which stories appear on the homepage and in what order. Empty positions show the latest news automatically.</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <select

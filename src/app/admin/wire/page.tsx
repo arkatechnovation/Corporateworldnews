@@ -101,9 +101,9 @@ export default function AdminWirePage() {
     <div>
       <div className="admin-header">
         <div>
-          <span className="eyebrow">OPEN-SOURCE RSS INGESTION</span>
-          <h1>News & Regulatory Wire</h1>
-          <p>Pull live feeds from RBI Official, Mint Markets, Mint Companies, The Hindu Business & PIB India, and convert any wire release into a story draft in one click.</p>
+          <span className="eyebrow">NEWS SOURCES</span>
+          <h1>News Sources</h1>
+          <p>Import updates from RBI, Mint, The Hindu Business, and PIB. Create a draft to review and edit before publishing.</p>
         </div>
         <button className="gold-button" onClick={syncNow} disabled={syncing}>
           <RefreshCw size={14} /> {syncing ? "Syncing Feeds…" : "Sync Open Feeds Now"}

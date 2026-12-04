@@ -83,9 +83,9 @@ export default function AdminTaxonomyPage() {
     <div>
       <div className="admin-header">
         <div>
-          <span className="eyebrow">STRUCTURE & BYLINES</span>
-          <h1>Authors, Sections & Company Tickers</h1>
-          <p>Manage journalists, editorial categories, and NSE/BSE company dossiers linked inside stories.</p>
+          <span className="eyebrow">NEWS ORGANIZATION</span>
+          <h1>Categories, Authors & Tags</h1>
+          <p>Add news categories, author profiles, and company or topic tags to organize your stories.</p>
         </div>
       </div>
 

@@ -128,8 +128,8 @@ export default function AdminEpaperPage() {
       <div className="admin-header">
         <div>
           <span className="eyebrow">DAILY DIGITAL EDITION</span>
-          <h1>ePaper Builder</h1>
-          <p>Assemble daily frontpage broadsheet editions and publish directly to the /epaper archive.</p>
+          <h1>ePaper Editions</h1>
+          <p>Choose the lead story and featured articles for a daily digital edition, then publish it for readers.</p>
         </div>
         <Link href="/epaper" target="_blank" className="outline-button">
           View Live ePaper <ExternalLink size={13} />

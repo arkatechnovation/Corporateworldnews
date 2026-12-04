@@ -5,7 +5,7 @@ import { syncLiveMarketInstruments, syncMacroEconomyIndicators } from "@/lib/ope
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("market_ops");
+  const { session, errorResponse } = await requireStaff("market_ops", "markets");
   if (errorResponse || !session) return errorResponse!;
 
   try {

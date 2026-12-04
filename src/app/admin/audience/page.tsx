@@ -89,9 +89,9 @@ export default function AdminAudiencePage() {
     <div>
       <div className="admin-header">
         <div>
-          <span className="eyebrow">READERS & GOVERNANCE</span>
-          <h1>Pages, Subscribers & Inbox</h1>
-          <p>Export newsletter lists, triage reader story tips, and edit publication policy pages.</p>
+          <span className="eyebrow">READERS & WEBSITE</span>
+          <h1>Readers & Website Pages</h1>
+          <p>View newsletter subscribers, review reader messages, and update your About and policy pages.</p>
         </div>
         <button
           type="button"
@@ -119,7 +119,7 @@ export default function AdminAudiencePage() {
           className={tab === "pages" ? "gold-button" : "outline-button"}
           onClick={() => setTab("pages")}
         >
-          Static Policy Pages ({pages.length})
+          Website Pages ({pages.length})
         </button>
       </div>
 

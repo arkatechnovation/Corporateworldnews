@@ -7,7 +7,7 @@ import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { errorResponse } = await requireStaff("reporter");
+  const { errorResponse } = await requireStaff("reporter", "epaper");
   if (errorResponse) return errorResponse;
 
   const [editions, published] = await Promise.all([
@@ -24,7 +24,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { session, errorResponse } = await requireStaff("editor");
+  const { session, errorResponse } = await requireStaff("editor", "epaper");
   if (errorResponse || !session) return errorResponse!;
 
   try {
