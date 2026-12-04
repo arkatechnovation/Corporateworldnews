@@ -1,0 +1,96 @@
+import { storyHref } from "@/lib/utils";
+import { MarketStrip } from "@/components/market-strip";
+import { LivePulseBar } from "@/components/live-pulse-bar";
+import {
+  EditorialHero,
+  CorporateSection,
+  LatestSection,
+  MarketSection,
+  CorporateWorld,
+  IndustrySection,
+  TechnologySection,
+  StartupSection,
+  EconomySection,
+  LeadershipSection,
+  OpinionSection,
+  PremiumSection,
+} from "@/components/home-sections";
+import { NewsletterSection } from "@/components/newsletter";
+import {
+  getHomepageData,
+  getMarketInstruments,
+} from "@/lib/queries";
+
+export const revalidate = 45;
+
+export default async function HomePage() {
+  const [home, markets] = await Promise.all([
+    getHomepageData("india"),
+    getMarketInstruments(),
+  ]);
+
+  const { slots, alerts, activeLiveBlog } = home;
+
+  return (
+    <main id="main-content">
+      <MarketStrip initialItems={markets.strip} />
+      <div className="container">
+        <LivePulseBar
+          initialAlerts={alerts}
+          latest={home.justIn[0] && {
+            id: home.justIn[0].id, label: "LATEST NEWS", headline: home.justIn[0].title,
+            targetUrl: storyHref(home.justIn[0]), priority: 0, startsAtIso: home.justIn[0].publishedAtIso,
+          }}
+          initialLive={
+            activeLiveBlog
+              ? {
+                  slug: activeLiveBlog.slug,
+                  title: activeLiveBlog.title,
+                  entryCount: activeLiveBlog.entries.length,
+                }
+              : null
+          }
+        />
+        <EditorialHero
+          lead={slots.heroLead}
+          spotlight={slots.heroSpotlight}
+          perspective={slots.heroPerspective}
+        />
+        <CorporateSection
+          feature={slots.corporateFeature}
+          middle={slots.corporateMid}
+          radar={slots.corporateRadar}
+        />
+        <LatestSection latest={slots.latestMain} mostRead={slots.mostRead} />
+        <MarketSection
+          feature={slots.marketFeature}
+          briefs={slots.marketBriefs}
+          indices={markets.indices}
+          gainers={markets.gainers}
+          losers={markets.losers}
+          active={markets.active}
+        />
+        <CorporateWorld feature={slots.worldFeature} stories={slots.worldStories} />
+        <IndustrySection
+          feature={slots.industryFeature}
+          secondary={slots.industrySecondary}
+          headlines={slots.industryHeadlines}
+        />
+        <TechnologySection feature={slots.techFeature} stories={slots.techStories} />
+        <StartupSection
+          feature={slots.startupFeature}
+          secondary={slots.startupSecondary}
+          headlines={slots.startupHeadlines}
+        />
+        <EconomySection lead={slots.economyLead} headlines={slots.economyHeadlines} />
+        <LeadershipSection
+          feature={slots.leadershipFeature}
+          headlines={slots.leadershipHeadlines}
+        />
+        <OpinionSection items={slots.opinionGrid} />
+      </div>
+      <PremiumSection articles={slots.premiumCarousel} />
+      <NewsletterSection />
+    </main>
+  );
+}

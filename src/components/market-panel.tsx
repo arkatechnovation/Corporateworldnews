@@ -1,9 +1,141 @@
 "use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, ArrowDownRight, TrendingUp } from "lucide-react";
-import { stockData } from "@/lib/data";
+import type { PublicMarketInstrument } from "@/lib/types";
 
-export function MarketPanel() {
-  const [tab, setTab] = useState<keyof typeof stockData>("Top gainers");
-  return <div className="market-panel"><div className="market-panel-title"><span><TrendingUp size={17} /> MARKET SNAPSHOT</span><span className="live-dot">ILLUSTRATIVE</span></div><div className="market-chart"><div><span>NIFTY 50</span><strong>25,342.80 <small>+0.72%</small></strong></div><svg viewBox="0 0 180 40" role="img" aria-label="Illustrative Nifty 50 upward trend"><path d="M0 34 12 30 24 33 36 23 48 27 60 18 72 22 84 15 96 19 108 10 120 14 132 8 144 12 156 5 168 8 180 2" fill="none" stroke="#d9a760" strokeWidth="2"/><path d="M0 39H180" stroke="#e6e5e1" strokeWidth="1" /></svg></div><div className="market-tabs" role="tablist" aria-label="Market movers">{Object.keys(stockData).map((key) => <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key as keyof typeof stockData)} className={tab === key ? "active" : ""}>{key}</button>)}</div><div className="market-table"><div className="market-table-head"><span>COMPANY</span><span>PRICE (₹)</span><span>CHANGE</span></div>{stockData[tab].map((stock) => <div className="market-table-row" key={stock.symbol}><div><strong>{stock.name}</strong><span>{stock.symbol}</span></div><strong>{stock.value}</strong><span className={stock.up ? "market-gain" : "market-loss"}>{stock.up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}{stock.change}</span></div>)}</div><div className="market-panel-footer"><span>Values for illustrative purposes only.</span><a href="/markets">Explore markets <ArrowUpRight size={13} /></a></div></div>;
+const LightweightMarketChart = dynamic(
+  () => import("@/components/lightweight-market-chart").then((m) => m.LightweightMarketChart),
+  {
+    ssr: false,
+    loading: () => <div style={{ height: 110, background: "#fafaf8" }} />,
+  }
+);
+
+type MoverTab = "Top gainers" | "Top losers" | "Most active";
+
+export function MarketPanel({
+  indices,
+  gainers,
+  losers,
+  active,
+}: {
+  indices: PublicMarketInstrument[];
+  gainers: PublicMarketInstrument[];
+  losers: PublicMarketInstrument[];
+  active: PublicMarketInstrument[];
+}) {
+  const [tab, setTab] = useState<MoverTab>("Top gainers");
+  const [selectedSymbol, setSelectedSymbol] = useState<string>(indices[0]?.symbol || "NIFTY50");
+
+  const activeIndex = indices.find((i) => i.symbol === selectedSymbol) ?? indices[0];
+  const groups: Record<MoverTab, PublicMarketInstrument[]> = {
+    "Top gainers": gainers,
+    "Top losers": losers,
+    "Most active": active,
+  };
+
+  return (
+    <div className="market-panel">
+      <div className="market-panel-title">
+        <span>
+          <TrendingUp size={17} /> MARKET SNAPSHOT
+        </span>
+        <span className="live-dot">TERMINAL SYNC</span>
+      </div>
+
+      {activeIndex && (
+        <div className="market-chart" style={{ display: "block", padding: "12px 15px 6px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <div>
+              <span style={{ fontSize: 10, color: "#777", letterSpacing: "0.08em", display: "block" }}>
+                {activeIndex.name}
+              </span>
+              <strong style={{ fontSize: 18, fontWeight: 600 }}>
+                {activeIndex.price}{" "}
+                <small className={activeIndex.up ? "market-gain" : "market-loss"}>
+                  {activeIndex.changePct}
+                </small>
+              </strong>
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              {indices.slice(0, 3).map((idx) => (
+                <button
+                  key={idx.symbol}
+                  type="button"
+                  onClick={() => setSelectedSymbol(idx.symbol)}
+                  style={{
+                    fontSize: 9,
+                    padding: "4px 7px",
+                    border: "1px solid",
+                    borderColor: activeIndex.symbol === idx.symbol ? "var(--gold)" : "var(--line)",
+                    background: activeIndex.symbol === idx.symbol ? "var(--gold-light)" : "#fff",
+                    color: activeIndex.symbol === idx.symbol ? "var(--gold-dark)" : "#666",
+                  }}
+                >
+                  {idx.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          {activeIndex.sparklinePoints.length > 0 && (
+            <LightweightMarketChart
+              points={activeIndex.sparklinePoints}
+              isUp={activeIndex.up}
+              height={110}
+            />
+          )}
+        </div>
+      )}
+
+      <div className="market-tabs" role="tablist" aria-label="Market movers">
+        {(Object.keys(groups) as MoverTab[]).map((key) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={tab === key ? "active" : ""}
+          >
+            {key}
+          </button>
+        ))}
+      </div>
+
+      <div className="market-table">
+        <div className="market-table-head">
+          <span>COMPANY</span>
+          <span>PRICE (₹)</span>
+          <span>CHANGE</span>
+        </div>
+        {groups[tab].map((stock) => {
+          const cleanSymbol = stock.symbol.replace("_ACTIVE", "");
+          return (
+            <div className="market-table-row" key={stock.symbol}>
+              <div>
+                <Link href={`/company/${cleanSymbol.toLowerCase()}`}>
+                  <strong>{stock.name}</strong>
+                </Link>
+                <span>{cleanSymbol}</span>
+              </div>
+              <strong>{stock.price}</strong>
+              <span className={stock.up ? "market-gain" : "market-loss"}>
+                {stock.up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+                {stock.changePct}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="market-panel-footer">
+        <span>Updated by Markets Desk</span>
+        <Link href="/markets">
+          Full Market Hub <ArrowUpRight size={13} />
+        </Link>
+      </div>
+    </div>
+  );
 }

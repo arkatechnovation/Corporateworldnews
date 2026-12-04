@@ -1,0 +1,13 @@
+.macro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:14px;margin-top:16px}
+.macro-card{border:1px solid var(--line);background:#fff;padding:16px;display:flex;flex-direction:column;gap:4px}
+.macro-card--fx{background:#fafaf8}
+.macro-val{font-family:var(--heading);font-size:28px;line-height:1.1;margin-top:4px;color:var(--ink)}
+.macro-label{font-size:12px;font-weight:500;color:#444;margin-top:4px}
+.macro-src{font-size:9px;color:#888;letter-spacing:.05em;text-transform:uppercase;margin-top:auto;padding-top:6px}
+.wire-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.wire-card{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);background:#fff;padding:16px;display:flex;flex-direction:column;gap:8px;transition:border-color .2s}
+.wire-card:hover{border-color:var(--gold)}
+.wire-meta{gap:8px;flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#777}
+.wire-card h3{font-size:17px;line-height:1.28}
+.wire-card h3 a:hover{color:var(--gold-dark)}
+.wire-card p{font-size:12px;color:#666;line-height:1.6}

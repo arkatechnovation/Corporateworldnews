@@ -1,4 +1,64 @@
-import { TrendingUp, ArrowUpRight, ArrowDownRight } from "lucide-react";
-import { marketIndices } from "@/lib/data";
+"use client";
 
-export function MarketStrip() { return <div className="market-strip"><div className="container market-strip-inner"><div className="market-label"><TrendingUp size={18} /><span>MARKET<br />PULSE</span></div><div className="market-items">{marketIndices.map((market) => <div className="market-item" key={market.name}><span className="market-name">{market.name}</span><div><strong>{market.value}</strong><span className={market.up ? "market-gain" : "market-loss"}>{market.up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{market.change}</span></div></div>)}</div><span className="market-disclaimer">Illustrative data<span>Market closed</span></span></div></div>; }
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { TrendingUp, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import type { PublicMarketInstrument } from "@/lib/types";
+import { formatIstClock } from "@/lib/utils";
+
+export function MarketStrip({ initialItems }: { initialItems: PublicMarketInstrument[] }) {
+  const [items, setItems] = useState<PublicMarketInstrument[]>(initialItems);
+
+  useEffect(() => {
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await fetch("/api/pulse", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.strip) && data.strip.length) {
+          setItems(data.strip);
+        }
+      } catch {
+        // silent background poll
+      }
+    }, 25000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const lastUpdated = items[0]?.updatedAtIso
+    ? `${formatIstClock(items[0].updatedAtIso)} IST`
+    : "Live desk";
+
+  return (
+    <div className="market-strip">
+      <div className="container market-strip-inner">
+        <Link href="/markets" className="market-label">
+          <TrendingUp size={18} />
+          <span>
+            MARKET
+            <br />
+            PULSE
+          </span>
+        </Link>
+        <div className="market-items">
+          {items.map((market) => (
+            <Link href="/markets" className="market-item" key={market.symbol}>
+              <span className="market-name">{market.name}</span>
+              <div>
+                <strong>{market.price}</strong>
+                <span className={market.up ? "market-gain" : "market-loss"}>
+                  {market.up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                  {market.changePct}
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+        <span className="market-disclaimer">
+          Newsroom Terminal
+          <span>Updated {lastUpdated}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
