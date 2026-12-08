@@ -10,19 +10,24 @@ export function MarketStrip({ initialItems }: { initialItems: PublicMarketInstru
   const [items, setItems] = useState<PublicMarketInstrument[]>(initialItems);
 
   useEffect(() => {
-    const timer = window.setInterval(async () => {
+    let cancelled = false;
+    let timer: number;
+    async function refresh() {
       try {
         const res = await fetch("/api/pulse", { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
-        if (Array.isArray(data.strip) && data.strip.length) {
+        if (!cancelled && Array.isArray(data.strip) && data.strip.length) {
           setItems(data.strip);
         }
       } catch {
         // silent background poll
+      } finally {
+        if (!cancelled) timer = window.setTimeout(refresh, 15000);
       }
-    }, 25000);
-    return () => window.clearInterval(timer);
+    }
+    void refresh();
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, []);
 
   const lastUpdated = items[0]?.updatedAtIso

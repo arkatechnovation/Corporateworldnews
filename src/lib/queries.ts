@@ -166,6 +166,16 @@ async function fetchJoinedArticles(whereClause?: ReturnType<typeof and>, limit =
       keyTakeaways: Array.isArray(article.keyTakeaways) ? article.keyTakeaways : [],
       tags: tagsByArticle.get(article.id) ?? [],
       viewCount: article.viewCount,
+      sourceName: article.sourceName,
+      canonicalSourceUrl: article.canonicalSourceUrl,
+      attributionText: article.attributionText,
+      contentOrigin: article.contentOrigin,
+      publishingMode: article.publishingMode,
+      licenseMetadata: article.licenseMetadata,
+      originalPublishedAtIso: article.originalPublishedAt ? article.originalPublishedAt.toISOString() : null,
+      seoTitle: article.seoTitle,
+      seoDescription: article.seoDescription,
+      seoCanonicalUrl: article.seoCanonicalUrl,
     };
   });
 }
@@ -718,7 +728,6 @@ export async function getWireStory(id: number) {
   const [story] = await db.select({
     title: newsWireItems.title,
     source: newsWireItems.source,
-    summary: newsWireItems.summary,
     publishedAt: newsWireItems.publishedAt,
     articleSlug: articles.slug,
     url: newsWireItems.url,
@@ -745,9 +754,9 @@ export const getNewsWireItems = unstable_cache(
       source: r.source,
       category: r.category,
       title: r.title,
-      summary: r.summary,
+      summary: "",
       url: r.url,
-      imageUrl: r.imageUrl,
+      imageUrl: null,
       publishedAtIso: r.publishedAt.toISOString(),
       importedArticleId: r.importedArticleId,
     }));
@@ -768,11 +777,11 @@ function wireArticle(item: PublicWireItem): PublicArticle {
     const [section, illustration] = wireDesks[item.category] ?? ["world", photos.city];
     return {
       id: -item.id, slug: `wire-${item.id}`, sourceUrl: item.url,
-      title: item.title, summary: item.summary, kicker: item.category, format: item.category === "Opinion" ? "opinion" : "news",
+      title: item.title, summary: "", kicker: item.category, format: item.category === "Opinion" ? "opinion" : "news",
       category: section, categoryName: item.category, categoryShort: item.category, topic: item.category,
       author: "", authorName: item.source, authorRole: "", authorImage: "", authorBio: "",
-      image: item.imageUrl || illustration, imageAlt: item.imageUrl ? item.title : `${item.category} illustration`,
-      imageCaption: null, imageCredit: item.imageUrl ? item.source : "Illustrative photograph",
+      image: illustration, imageAlt: `${item.category} illustration`,
+      imageCaption: null, imageCredit: "Illustrative photograph",
       time: formatRelativeTime(item.publishedAtIso), publishedAtIso: item.publishedAtIso,
       updatedAtIso: item.publishedAtIso, readTime: 0, premium: false, isBreaking: false, isFeatured: false,
       edition: "both", correctionNote: null, contentBlocks: { type: "doc", content: [] },

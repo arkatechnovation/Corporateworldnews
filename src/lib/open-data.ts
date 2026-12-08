@@ -1,7 +1,10 @@
+import { evaluateSourceCompliance } from "./automation/compliance";
+import { safeFetch } from "./automation/security";
+import { getAutomationConfig } from "./automation/config";
 import Parser from "rss-parser";
 import YahooFinance from "yahoo-finance2";
 import { eq, sql } from "drizzle-orm";
-import { pool, db, marketInstruments, macroIndicators, newsWireItems } from "@/db";
+import { pool, db, marketInstruments, macroIndicators, newsWireItems, newsSources, automationSettings } from "@/db";
 import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 import type { SparklinePoint } from "@/lib/types";
 
@@ -320,9 +323,19 @@ const RSS_FEEDS = [
 
 export async function syncOpenNewsWires() {
   let inserted = 0;
+  const settings = await db.select().from(automationSettings);
+  if (!getAutomationConfig().NEWS_AUTOMATION_ENABLED || settings.some(s =>
+    (s.key === "emergency_pause" && s.value === true) || (s.key === "global_automation_enabled" && s.value === false)
+  )) return { inserted, feedsChecked: 0 };
+  const grants = await db.select().from(newsSources).where(eq(newsSources.isEnabled, true));
+  const feeds = RSS_FEEDS.filter(feed => grants.some(source => source.feedUrl === feed.url &&
+    source.autoImportEnabled && source.autoPublishEnabled && evaluateSourceCompliance(source).allowed &&
+    (source.sourceType !== "pib_rss" || getAutomationConfig().PIB_ENABLED)));
   const results = await Promise.allSettled(
-    RSS_FEEDS.map(async (feedDef) => {
-      const parsed = await rssParser.parseURL(feedDef.url);
+    feeds.map(async (feedDef) => {
+      const response = await safeFetch(feedDef.url, { timeoutMs: 7000, maxBytes: 2_000_000, allowedDomains: [new URL(feedDef.url).hostname] });
+      if (!response.ok) throw new Error(response.reason);
+      const parsed = await rssParser.parseString(response.body);
       return { feedDef, items: parsed.items.slice(0, 10) };
     })
   );
@@ -335,13 +348,6 @@ export async function syncOpenNewsWires() {
       const link = item.link?.trim();
       if (!title || !link || !/^https?:\/\//i.test(link)) continue;
 
-      const mediaObj = (item as unknown as { mediaContent?: { $?: { url?: string } }; mediaThumbnail?: { $?: { url?: string } } });
-      const imageUrl =
-        item.enclosure?.url ||
-        mediaObj.mediaContent?.$?.url ||
-        mediaObj.mediaThumbnail?.$?.url ||
-        null;
-
       const pubDate = item.isoDate || item.pubDate ? new Date(item.isoDate || item.pubDate!) : new Date();
       const safeDate = Number.isNaN(pubDate.getTime()) ? new Date() : pubDate;
 
@@ -351,9 +357,9 @@ export async function syncOpenNewsWires() {
           source: feedDef.source,
           category: feedDef.category,
           title,
-          summary: stripHtml(item.contentSnippet || item.content || ""),
+          summary: "",
           url: link,
-          imageUrl,
+          imageUrl: null,
           publishedAt: safeDate,
         })
         .onConflictDoNothing({ target: newsWireItems.url })
@@ -364,7 +370,7 @@ export async function syncOpenNewsWires() {
   }
 
   invalidateNewsroomCache([CACHE_TAGS.wire, CACHE_TAGS.home], ["/", "/wire", "/latest"]);
-  return { inserted, feedsChecked: RSS_FEEDS.length };
+  return { inserted, feedsChecked: feeds.length };
 }
 
 let activeSyncPromise: Promise<void> | null = null;
@@ -413,7 +419,7 @@ async function syncDueFeeds() {
   const wireAge = wireStat.rows[0]?.latest ? now - new Date(wireStat.rows[0].latest).getTime() : Infinity;
 
   const tasks: Promise<unknown>[] = [];
-  if (mktAge > 5 * 60 * 1000) tasks.push(syncLiveMarketInstruments());
+  if (mktAge >= 60_000) tasks.push(syncLiveMarketInstruments());
   if (macroAge > 6 * 3600 * 1000) tasks.push(syncMacroEconomyIndicators());
   if (wireAge > 15 * 60 * 1000 && now - lastWireCheck >= 15 * 60 * 1000) {
     lastWireCheck = now;

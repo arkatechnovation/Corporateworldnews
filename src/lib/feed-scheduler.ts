@@ -1,3 +1,4 @@
+import { enforceArticleComplianceBeforePublish } from "./automation/compliance";
 import { and, eq, lte, isNotNull } from "drizzle-orm";
 import { db, articles, categories, adminAuditLogs } from "@/db";
 import { CACHE_TAGS, invalidateNewsroomCache } from "./cache";
@@ -8,12 +9,7 @@ const runtime = globalThis as typeof globalThis & { newsroomTimer?: NodeJS.Timeo
 export async function publishDueScheduledArticles(): Promise<number> {
   const now = new Date();
   const due = await db
-    .select({
-      id: articles.id,
-      slug: articles.slug,
-      title: articles.title,
-      categoryId: articles.categoryId,
-    })
+    .select()
     .from(articles)
     .where(
       and(
@@ -28,8 +24,10 @@ export async function publishDueScheduledArticles(): Promise<number> {
   const tagsToInvalidate: string[] = [CACHE_TAGS.articles, CACHE_TAGS.home];
   const pathsToInvalidate: string[] = ["/"];
 
+  let published = 0;
   for (const item of due) {
-    await db
+    if (!(await enforceArticleComplianceBeforePublish(item)).ok) continue;
+    const changed = await db
       .update(articles)
       .set({
         status: "published",
@@ -37,7 +35,9 @@ export async function publishDueScheduledArticles(): Promise<number> {
         scheduledFor: null,
         updatedAt: now,
       })
-      .where(eq(articles.id, item.id));
+      .where(and(eq(articles.id, item.id), eq(articles.status, "scheduled"), eq(articles.scheduledFor, item.scheduledFor!))).returning({ id: articles.id });
+    if (!changed.length) continue;
+    published++;
 
     const [cat] = await db
       .select({ slug: categories.slug })
@@ -63,7 +63,7 @@ export async function publishDueScheduledArticles(): Promise<number> {
   }
 
   invalidateNewsroomCache(tagsToInvalidate, pathsToInvalidate);
-  return due.length;
+  return published;
 }
 
 export function startFeedUpdates() {

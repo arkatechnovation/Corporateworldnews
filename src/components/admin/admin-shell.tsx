@@ -43,6 +43,7 @@ const NAV_ITEMS = [
   { href: "/admin/articles", label: "Articles", icon: FileText },
   { href: "/admin/breaking", label: "Breaking News", icon: Zap },
   { href: "/admin/wire", label: "News Sources", icon: Rss },
+  { href: "/admin/automation", label: "Automation Engine", icon: Radio },
   { href: "/admin/live", label: "Live Blogs", icon: Radio },
   { href: "/admin/frontpage", label: "Homepage Layout", icon: LayoutGrid },
   { href: "/admin/markets", label: "Market Data", icon: TrendingUp },

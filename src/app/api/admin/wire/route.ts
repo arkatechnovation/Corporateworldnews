@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, newsWireItems, articles, categories, authors, articleRevisions } from "@/db";
 import { requireStaff, recordAudit } from "@/lib/admin-helpers";
 import { syncOpenNewsWires } from "@/lib/open-data";
+import { wireParagraphs } from "@/lib/wire-content";
 import { buildEditorialDoc, extractPlainText } from "@/lib/tiptap";
 import { slugify } from "@/lib/utils";
 
@@ -77,19 +78,12 @@ export async function POST(request: Request) {
 
       const summary = wire.summary || wire.title;
       const doc = buildEditorialDoc({
-        paragraphs: [
-          summary,
-          `This developing briefing was sourced from ${wire.source} (${wire.category}). Our editorial desk is adding deeper corporate and market context.`,
-          `Source reference: ${wire.url}`,
-        ],
-        sectionTitle: "Background & context",
-        closingTitle: "Key implications",
+        paragraphs: await wireParagraphs(wire.url, summary),
       });
 
       const baseSlug = slugify(wire.title).slice(0, 120) || `wire-${wire.id}`;
       const slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
       const fallbackImg =
-        wire.imageUrl ||
         "https://images.pexels.com/photos/38892300/pexels-photo-38892300.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=700&w=1100";
 
       const [created] = await db
@@ -98,6 +92,9 @@ export async function POST(request: Request) {
           slug,
           title: wire.title,
           summary,
+          contentOrigin: "wire_import",
+          canonicalSourceUrl: wire.url,
+          sourceName: wire.source,
           kicker: wire.source.toUpperCase(),
           format: "news",
           categoryId: matchedCat.id,
@@ -105,7 +102,7 @@ export async function POST(request: Request) {
           authorId: author.id,
           imageUrl: fallbackImg,
           imageAlt: wire.title,
-          imageCredit: `Source: ${wire.source}`,
+          imageCredit: "Illustrative photograph",
           contentBlocks: doc,
           keyTakeaways: [
             `Reported via ${wire.source} wire feed.`,

@@ -67,6 +67,7 @@ async function seed() {
   console.log("Seeding Corporateworldnews PostgreSQL database...");
 
   // 1. Staff Users
+  if (process.env.NODE_ENV === "production" && !process.env.ADMIN_SEED_PASSWORD) throw new Error("ADMIN_SEED_PASSWORD is required.");
   const adminEmail = process.env.ADMIN_SEED_EMAIL || "admin@corporatenews.in";
   const adminPass = process.env.ADMIN_SEED_PASSWORD || "Admin@12345";
 
@@ -613,7 +614,7 @@ async function seed() {
   // Ensure FTS search vector query works cleanly
   await db.execute(sql`SELECT count(*) FROM articles`);
 
-  console.log(`Seed complete! Admin login: ${adminEmail} / ${adminPass}`);
+  console.log("Seed complete.");
   await pool.end();
 }
 

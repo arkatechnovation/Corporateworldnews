@@ -3,6 +3,7 @@ import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, articles } from "@/db";
 import { requireStaff, recordAudit } from "@/lib/admin-helpers";
+import { enforceArticleComplianceBeforePublish } from "@/lib/automation/compliance";
 import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,28 @@ export async function POST(request: Request) {
     if (action === "delete") {
       await db.delete(articles).where(inArray(articles.id, ids));
     } else if (action === "publish") {
+      const rows = await db
+        .select({
+          id: articles.id,
+          complianceStatus: articles.complianceStatus,
+          verificationEvidence: articles.verificationEvidence,
+          sourceId: articles.sourceId,
+          contentOrigin: articles.contentOrigin,
+          publishingMode: articles.publishingMode,
+          attributionText: articles.attributionText,
+          canonicalSourceUrl: articles.canonicalSourceUrl,
+        })
+        .from(articles)
+        .where(inArray(articles.id, ids));
+      for (const row of rows) {
+        const compliance = await enforceArticleComplianceBeforePublish(row);
+        if (!compliance.ok) {
+          return NextResponse.json(
+            { error: `Article #${row.id} blocked by compliance gate: ${compliance.reason}` },
+            { status: 403 }
+          );
+        }
+      }
       await db
         .update(articles)
         .set({ status: "published", publishedAt: now, updatedAt: now, updatedBy: session.id })

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 import { getWireStory } from "@/lib/queries";
 
 export default async function WireStoryPage({ params }: { params: Promise<{ id: string }> }) {
@@ -8,6 +9,8 @@ export default async function WireStoryPage({ params }: { params: Promise<{ id: 
   const story = await getWireStory(Number(id));
   if (!story) notFound();
   if (story.articleSlug) redirect(`/article/${story.articleSlug}`);
+
+  const safeExternalUrl = !/\brbi\b|reserve bank of india/i.test(story.source) && /^https?:\/\//i.test(story.url) ? story.url : null;
 
   return (
     <main className="container" id="main-content">
@@ -19,14 +22,20 @@ export default async function WireStoryPage({ params }: { params: Promise<{ id: 
           </time>
         </div>
         <h1>{story.title}</h1>
-        {story.summary && <p>{story.summary}</p>}
-        {story.imageUrl && <figure className="article-cover">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={story.imageUrl} alt="" />
-        </figure>}
-        <a className="text-link" href={story.url} target="_blank" rel="noreferrer">
-          Read the full report at {story.source}
-        </a>
+        <div className="source-attribution-box" style={{ marginTop: 24, padding: "14px 16px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--surface-alt, #f8fafc)" }}>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>Source Attribution: {story.source}</div>
+          {safeExternalUrl && (
+            <a
+              href={safeExternalUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="text-link"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 10, fontSize: 13 }}
+            >
+              Read original release at {story.source} <ExternalLink size={13} />
+            </a>
+          )}
+        </div>
       </article>
     </main>
   );

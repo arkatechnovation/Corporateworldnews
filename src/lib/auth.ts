@@ -7,6 +7,7 @@ import {
   STAFF_COOKIE,
   READER_COOKIE,
   verifySessionToken,
+  getJwtSecret,
   type StaffSessionPayload,
   type ReaderSessionPayload,
 } from "@/lib/jwt";
@@ -14,11 +15,6 @@ import type { StaffRole } from "@/lib/types";
 
 export { STAFF_COOKIE, READER_COOKIE, verifySessionToken };
 export type { StaffSessionPayload, ReaderSessionPayload };
-
-function getJwtSecret() {
-  const raw = process.env.AUTH_SECRET || "cwnews-local-dev-secret-change-in-production-2026";
-  return new TextEncoder().encode(raw);
-}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");

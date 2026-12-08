@@ -13,6 +13,7 @@ import { requireStaff, recordAudit } from "@/lib/admin-helpers";
 import { canPublishContent } from "@/lib/auth";
 import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 import { ensureValidDoc, estimateReadTime, extractPlainText } from "@/lib/tiptap";
+import { enforceArticleComplianceBeforePublish } from "@/lib/automation/compliance";
 import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,11 @@ const createArticleSchema = z.object({
   isFeatured: z.boolean().default(false),
   scheduledFor: z.string().optional().nullable(),
   tagIds: z.array(z.number().int().positive()).optional(),
+  sourceId: z.number().int().positive().optional().nullable(),
+  contentOrigin: z.string().trim().max(40).optional().nullable(),
+  publishingMode: z.string().trim().max(40).optional().nullable(),
+  attributionText: z.string().trim().max(500).optional().nullable(),
+  canonicalSourceUrl: z.string().trim().optional().nullable(),
 });
 
 export async function GET(request: Request) {
@@ -116,6 +122,18 @@ export async function POST(request: Request) {
     if ((d.status === "published" || d.status === "scheduled") && !canPublishContent(session.role)) {
       return NextResponse.json({ error: "Only Editors or Admins can publish directly." }, { status: 403 });
     }
+    if (d.status === "published" || d.status === "scheduled") {
+      const compliance = await enforceArticleComplianceBeforePublish({
+        sourceId: d.sourceId,
+        contentOrigin: d.contentOrigin,
+        publishingMode: d.publishingMode,
+        attributionText: d.attributionText,
+        canonicalSourceUrl: d.canonicalSourceUrl,
+      });
+      if (!compliance.ok) {
+        return NextResponse.json({ error: `Compliance gate blocked publication: ${compliance.reason}` }, { status: 403 });
+      }
+    }
 
     const baseSlug = slugify(d.slug || d.title) || `story-${Date.now()}`;
     const existing = await db
@@ -135,6 +153,11 @@ export async function POST(request: Request) {
     const [created] = await db
       .insert(articles)
       .values({
+        sourceId: d.sourceId,
+        contentOrigin: d.contentOrigin ?? "editorial",
+        attributionText: d.attributionText,
+        canonicalSourceUrl: d.canonicalSourceUrl,
+        publishingMode: d.publishingMode ?? undefined,
         slug: finalSlug,
         title: d.title,
         summary: d.summary,

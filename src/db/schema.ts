@@ -140,12 +140,38 @@ export const articles = pgTable(
     correctionNote: text("correction_note"),
     seoTitle: varchar("seo_title", { length: 200 }),
     seoDescription: text("seo_description"),
+    seoCanonicalUrl: text("seo_canonical_url"),
+    ogTitle: varchar("og_title", { length: 200 }),
+    ogDescription: text("og_description"),
+    ogImageUrl: text("og_image_url"),
+    sourceId: integer("source_id").references(() => newsSources.id),
+    canonicalSourceUrl: text("canonical_source_url"),
+    sourceArticleId: varchar("source_article_id", { length: 255 }),
+    sourceName: varchar("source_name", { length: 160 }),
+    originalPublishedAt: timestamp("original_published_at"),
+    discoveredAt: timestamp("discovered_at"),
+    importedAt: timestamp("imported_at"),
+    contentHash: varchar("content_hash", { length: 64 }),
+    headlineHash: varchar("headline_hash", { length: 64 }),
+    language: varchar("language", { length: 16 }).notNull().default("en"),
+    contentOrigin: varchar("content_origin", { length: 40 }).notNull().default("editorial"),
+    publishingMode: varchar("publishing_mode", { length: 40 }).notNull().default("FULL_CONTENT"),
+    attributionText: text("attribution_text"),
+    licenseMetadata: jsonb("license_metadata").$type<Record<string, unknown> | null>(),
+    complianceStatus: varchar("compliance_status", { length: 32 }).notNull().default("verified"),
+    qualityStatus: varchar("quality_status", { length: 32 }).notNull().default("verified"),
+    verificationEvidence: jsonb("verification_evidence").$type<Record<string, unknown> | null>(),
+    imageRightsMetadata: jsonb("image_rights_metadata").$type<Record<string, unknown> | null>(),
+    automationStatus: varchar("automation_status", { length: 32 }).notNull().default("manual"),
+    correctionHistory: jsonb("correction_history").$type<Array<{ at: string; summary: string; contentHash?: string }>>().notNull().default([]),
+    eventClusterId: integer("event_cluster_id").references(() => eventClusters.id),
     viewCount: integer("view_count").notNull().default(0),
     updatedBy: integer("updated_by").references(() => staffUsers.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex("articles_source_external_idx").on(table.sourceId, table.sourceArticleId),
     index("articles_status_published_idx").on(table.status, table.publishedAt),
     index("articles_category_status_idx").on(table.categoryId, table.status, table.publishedAt),
     index("articles_author_status_idx").on(table.authorId, table.status, table.publishedAt),
@@ -319,6 +345,10 @@ export const newsWireItems = pgTable(
     imageUrl: text("image_url"),
     publishedAt: timestamp("published_at").defaultNow().notNull(),
     importedArticleId: integer("imported_article_id").references(() => articles.id, { onDelete: "set null" }),
+    sourceId: integer("source_id").references(() => newsSources.id),
+    contentHash: varchar("content_hash", { length: 64 }),
+    headlineHash: varchar("headline_hash", { length: 64 }),
+    complianceStatus: varchar("compliance_status", { length: 32 }).notNull().default("link_only"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("news_wire_published_idx").on(table.publishedAt)]
@@ -425,4 +455,266 @@ export const podcastEpisodes = pgTable("podcast_episodes", {
   isPublished: boolean("is_published").notNull().default(true),
   publishedAt: timestamp("published_at").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ============================================================================
+// Autonomous News Engine & Copyright Compliance Tables
+// ============================================================================
+
+export const newsSources = pgTable(
+  "news_sources",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 160 }).notNull(),
+    slug: varchar("slug", { length: 80 }).notNull().unique(),
+    website: text("website").notNull(),
+    feedUrl: text("feed_url"),
+    apiEndpoint: text("api_endpoint"),
+    sourceType: varchar("source_type", { length: 40 }).notNull().default("rss"),
+    description: text("description").notNull().default(""),
+    defaultCategoryId: integer("default_category_id").references(() => categories.id, { onDelete: "set null" }),
+    copyrightPolicyUrl: text("copyright_policy_url"),
+    licenseType: varchar("license_type", { length: 80 }).notNull().default("UNKNOWN"),
+    commercialUseStatus: varchar("commercial_use_status", { length: 24 }).notNull().default("UNKNOWN"),
+    fullContentStatus: varchar("full_content_status", { length: 24 }).notNull().default("UNKNOWN"),
+    modificationStatus: varchar("modification_status", { length: 24 }).notNull().default("UNKNOWN"),
+    attributionRequired: boolean("attribution_required").notNull().default(true),
+    attributionTemplate: text("attribution_template"),
+    sourceLinkStatus: varchar("source_link_status", { length: 24 }).notNull().default("ALLOWED"),
+    automatedAccessStatus: varchar("automated_access_status", { length: 24 }).notNull().default("UNKNOWN"),
+    cachingStatus: varchar("caching_status", { length: 24 }).notNull().default("UNKNOWN"),
+    thirdPartyContentStatus: varchar("third_party_content_status", { length: 24 }).notNull().default("PROHIBITED"),
+    permissionStatus: varchar("permission_status", { length: 24 }).notNull().default("UNKNOWN"),
+    permissionEvidence: text("permission_evidence"),
+    permissionGrantedAt: timestamp("permission_granted_at"),
+    permissionExpiresAt: timestamp("permission_expires_at"),
+    policyVerifiedAt: timestamp("policy_verified_at"),
+    policyContentHash: varchar("policy_content_hash", { length: 64 }),
+    policyVerificationNotes: text("policy_verification_notes"),
+    publishingMode: varchar("publishing_mode", { length: 40 }).notNull().default("LINK_ONLY"),
+    autoImportEnabled: boolean("auto_import_enabled").notNull().default(false),
+    autoPublishEnabled: boolean("auto_publish_enabled").notNull().default(false),
+    isEnabled: boolean("is_enabled").notNull().default(false),
+    fetchIntervalMinutes: integer("fetch_interval_minutes").notNull().default(15),
+    maximumArticlesPerRun: integer("maximum_articles_per_run").notNull().default(30),
+    requestTimeoutMs: integer("request_timeout_ms").notNull().default(20000),
+    priority: integer("priority").notNull().default(50),
+    lastFetchedAt: timestamp("last_fetched_at"),
+    lastSuccessfulFetchAt: timestamp("last_successful_fetch_at"),
+    nextFetchAt: timestamp("next_fetch_at"),
+    consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+    circuitOpenUntil: timestamp("circuit_open_until"),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("news_sources_enabled_next_idx").on(table.isEnabled, table.nextFetchAt),
+    index("news_sources_permission_idx").on(table.permissionStatus, table.publishingMode),
+  ]
+);
+
+export const sourcePolicySnapshots = pgTable(
+  "source_policy_snapshots",
+  {
+    id: serial("id").primaryKey(),
+    sourceId: integer("source_id")
+      .notNull()
+      .references(() => newsSources.id, { onDelete: "cascade" }),
+    policyUrl: text("policy_url").notNull(),
+    httpStatus: integer("http_status"),
+    contentHash: varchar("content_hash", { length: 64 }),
+    snippet: text("snippet"),
+    changed: boolean("changed").notNull().default(false),
+    notes: text("notes"),
+    checkedAt: timestamp("checked_at").defaultNow().notNull(),
+  },
+  (table) => [index("source_policy_snapshots_source_idx").on(table.sourceId, table.checkedAt)]
+);
+
+export const eventClusters = pgTable(
+  "event_clusters",
+  {
+    id: serial("id").primaryKey(),
+    clusterKey: varchar("cluster_key", { length: 128 }).notNull().unique(),
+    topic: varchar("topic", { length: 120 }).notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    primaryCategorySlug: varchar("primary_category_slug", { length: 80 }),
+    sourceCount: integer("source_count").notNull().default(1),
+    articleCount: integer("article_count").notNull().default(0),
+    firstSeenAt: timestamp("first_seen_at").defaultNow().notNull(),
+    lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("event_clusters_last_seen_idx").on(table.lastSeenAt)]
+);
+
+export const discoveredItems = pgTable(
+  "discovered_items",
+  {
+    id: serial("id").primaryKey(),
+    sourceId: integer("source_id")
+      .notNull()
+      .references(() => newsSources.id, { onDelete: "cascade" }),
+    externalId: varchar("external_id", { length: 255 }),
+    canonicalUrl: text("canonical_url").notNull(),
+    urlHash: varchar("url_hash", { length: 64 }).notNull(),
+    headline: text("headline").notNull(),
+    headlineHash: varchar("headline_hash", { length: 64 }).notNull(),
+    contentHash: varchar("content_hash", { length: 64 }),
+    rawSummary: text("raw_summary").notNull().default(""),
+    rawPayload: jsonb("raw_payload").$type<Record<string, unknown> | null>(),
+    rawImageUrl: text("raw_image_url"),
+    language: varchar("language", { length: 16 }).notNull().default("en"),
+    publishedAt: timestamp("published_at"),
+    discoveredAt: timestamp("discovered_at").defaultNow().notNull(),
+    stage: varchar("stage", { length: 32 }).notNull().default("DISCOVERED"),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(3),
+    nextRetryAt: timestamp("next_retry_at"),
+    leaseOwner: varchar("lease_owner", { length: 120 }),
+    leaseExpiresAt: timestamp("lease_expires_at"),
+    heartbeatAt: timestamp("heartbeat_at"),
+    errorCode: varchar("error_code", { length: 64 }),
+    errorMessage: text("error_message"),
+    isPermanentError: boolean("is_permanent_error").notNull().default(false),
+    complianceResult: jsonb("compliance_result").$type<Record<string, unknown> | null>(),
+    qualityResult: jsonb("quality_result").$type<Record<string, unknown> | null>(),
+    publishedArticleId: integer("published_article_id").references(() => articles.id, { onDelete: "set null" }),
+    eventClusterId: integer("event_cluster_id").references(() => eventClusters.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("discovered_items_url_hash_idx").on(table.urlHash),
+    index("discovered_items_stage_retry_idx").on(table.stage, table.nextRetryAt),
+    index("discovered_items_lease_idx").on(table.stage, table.leaseExpiresAt),
+    index("discovered_items_source_stage_idx").on(table.sourceId, table.stage),
+    index("discovered_items_headline_hash_idx").on(table.headlineHash),
+  ]
+);
+
+export const importJobs = pgTable(
+  "import_jobs",
+  {
+    id: serial("id").primaryKey(),
+    sourceId: integer("source_id").references(() => newsSources.id, { onDelete: "set null" }),
+    jobType: varchar("job_type", { length: 40 }).notNull().default("source_sync"),
+    status: varchar("status", { length: 32 }).notNull().default("running"),
+    startedAt: timestamp("started_at").defaultNow().notNull(),
+    finishedAt: timestamp("finished_at"),
+    durationMs: integer("duration_ms"),
+    discoveredCount: integer("discovered_count").notNull().default(0),
+    validCount: integer("valid_count").notNull().default(0),
+    duplicateCount: integer("duplicate_count").notNull().default(0),
+    blockedCount: integer("blocked_count").notNull().default(0),
+    quarantinedCount: integer("quarantined_count").notNull().default(0),
+    publishedCount: integer("published_count").notNull().default(0),
+    errorCode: varchar("error_code", { length: 64 }),
+    errorMessage: text("error_message"),
+    metadata: jsonb("metadata").$type<Record<string, unknown> | null>(),
+  },
+  (table) => [index("import_jobs_source_started_idx").on(table.sourceId, table.startedAt)]
+);
+
+export const imageLicenses = pgTable(
+  "image_licenses",
+  {
+    id: serial("id").primaryKey(),
+    url: text("url").notNull(),
+    urlHash: varchar("url_hash", { length: 64 }).notNull().unique(),
+    imageHash: varchar("image_hash", { length: 64 }),
+    localPath: text("local_path"),
+    sourceName: varchar("source_name", { length: 160 }).notNull(),
+    creator: varchar("creator", { length: 160 }),
+    licenseType: varchar("license_type", { length: 80 }).notNull(),
+    licenseUrl: text("license_url"),
+    commercialUseStatus: varchar("commercial_use_status", { length: 24 }).notNull().default("UNKNOWN"),
+    modificationStatus: varchar("modification_status", { length: 24 }).notNull().default("UNKNOWN"),
+    attributionText: text("attribution_text"),
+    rightsVerifiedAt: timestamp("rights_verified_at"),
+    permissionEvidence: text("permission_evidence"),
+    mediaAssetId: integer("media_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("image_licenses_hash_idx").on(table.imageHash)]
+);
+
+export const governmentDatasets = pgTable(
+  "government_datasets",
+  {
+    id: serial("id").primaryKey(),
+    sourceId: integer("source_id").references(() => newsSources.id, { onDelete: "set null" }),
+    datasetId: varchar("dataset_id", { length: 120 }).notNull().unique(),
+    slug: varchar("slug", { length: 120 }).notNull().unique(),
+    name: varchar("name", { length: 240 }).notNull(),
+    department: varchar("department", { length: 200 }).notNull(),
+    categorySlug: varchar("category_slug", { length: 80 }).notNull().default("economy"),
+    datasetUrl: text("dataset_url").notNull(),
+    licenseName: varchar("license_name", { length: 120 }).notNull().default("Government Open Data Licence - India"),
+    licenseUrl: text("license_url").notNull().default("https://data.gov.in/Godl"),
+    version: varchar("version", { length: 40 }),
+    lastDataHash: varchar("last_data_hash", { length: 64 }),
+    lastUpdatedAt: timestamp("last_updated_at"),
+    lastSyncedAt: timestamp("last_synced_at"),
+    isEnabled: boolean("is_enabled").notNull().default(true),
+    metadata: jsonb("metadata").$type<Record<string, unknown> | null>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  }
+);
+
+export const datasetObservations = pgTable(
+  "dataset_observations",
+  {
+    id: serial("id").primaryKey(),
+    datasetId: integer("dataset_id")
+      .notNull()
+      .references(() => governmentDatasets.id, { onDelete: "cascade" }),
+    period: varchar("period", { length: 64 }).notNull(),
+    metricKey: varchar("metric_key", { length: 120 }).notNull(),
+    metricLabel: varchar("metric_label", { length: 200 }).notNull(),
+    numericValue: doublePrecision("numeric_value").notNull(),
+    unit: varchar("unit", { length: 40 }).notNull().default("%"),
+    rawRecord: jsonb("raw_record").$type<Record<string, unknown> | null>(),
+    observedAt: timestamp("observed_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("dataset_obs_unique_idx").on(table.datasetId, table.period, table.metricKey),
+  ]
+);
+
+export const aiUsageLogs = pgTable(
+  "ai_usage_logs",
+  {
+    id: serial("id").primaryKey(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    model: varchar("model", { length: 120 }).notNull(),
+    operation: varchar("operation", { length: 64 }).notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
+    cached: boolean("cached").notNull().default(false),
+    articleId: integer("article_id").references(() => articles.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("ai_usage_logs_created_idx").on(table.createdAt)]
+);
+
+export const automationSettings = pgTable("automation_settings", {
+  key: varchar("key", { length: 80 }).primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedBy: integer("updated_by").references(() => staffUsers.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const workerHeartbeats = pgTable("worker_heartbeats", {
+  workerId: varchar("worker_id", { length: 120 }).primaryKey(),
+  hostname: varchar("hostname", { length: 160 }).notNull(),
+  pid: integer("pid").notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("running"),
+  activeJobs: integer("active_jobs").notNull().default(0),
+  lastHeartbeatAt: timestamp("last_heartbeat_at").defaultNow().notNull(),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  metadata: jsonb("metadata").$type<Record<string, unknown> | null>(),
 });

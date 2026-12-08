@@ -13,6 +13,7 @@ import { requireStaff, recordAudit } from "@/lib/admin-helpers";
 import { canPublishContent } from "@/lib/auth";
 import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 import { ensureValidDoc, estimateReadTime, extractPlainText } from "@/lib/tiptap";
+import { enforceArticleComplianceBeforePublish } from "@/lib/automation/compliance";
 import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -134,6 +135,26 @@ export async function PATCH(
 
     const d = parsed.data;
 
+    if (["published", "scheduled"].includes(d.status ?? current.status)) {
+      const compliance = await enforceArticleComplianceBeforePublish({
+        id: current.id,
+        complianceStatus: current.complianceStatus,
+        verificationEvidence: current.verificationEvidence,
+        sourceId: current.sourceId,
+        contentOrigin: current.contentOrigin,
+        publishingMode: current.publishingMode,
+        attributionText: current.attributionText,
+        canonicalSourceUrl: current.canonicalSourceUrl,
+      });
+      if (!compliance.ok) {
+        return NextResponse.json({ error: `Compliance gate blocked publication: ${compliance.reason}` }, { status: 403 });
+      }
+    }
+
+    if (current.sourceId && (d.restoreRevisionId || d.contentBlocks || d.imageUrl || d.title || d.summary)) {
+      return NextResponse.json({ error: "Changing verified source material requires a new rights check." }, { status: 409 });
+    }
+
     if (d.restoreRevisionId) {
       const [rev] = await db
         .select()
@@ -168,7 +189,6 @@ export async function PATCH(
     if ((d.status === "published" || d.status === "scheduled" || d.status === "archived") && !canPublishContent(session.role)) {
       return NextResponse.json({ error: "Only Editors or Admins can publish or archive stories." }, { status: 403 });
     }
-
     const nextSlug = d.slug ? slugify(d.slug) || current.slug : current.slug;
     if (nextSlug !== current.slug && current.status === "published") {
       await db

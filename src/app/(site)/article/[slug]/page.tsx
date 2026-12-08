@@ -23,15 +23,22 @@ export async function generateMetadata({
   const { article } = await getArticleBySlugOrRedirect(slug);
   if (!article) return { title: "Story not found" };
   return {
-    title: article.title,
-    description: article.summary,
+    title: article.seoTitle || article.title,
+    description: article.seoDescription || article.summary,
+    alternates: article.seoCanonicalUrl ? { canonical: article.seoCanonicalUrl } : undefined,
     openGraph: {
-      title: article.title,
-      description: article.summary,
+      title: article.seoTitle || article.title,
+      description: article.seoDescription || article.summary,
       type: "article",
       publishedTime: article.publishedAtIso,
       modifiedTime: article.updatedAtIso,
       images: [{ url: article.image, alt: article.imageAlt }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: article.seoTitle || article.title,
+      description: article.seoDescription || article.summary,
+      images: [article.image],
     },
   };
 }
@@ -104,6 +111,19 @@ export default async function ArticlePage({
             {article.categoryName} <span> / {article.topic}</span>
           </Link>
           <span className="format-badge">{article.format.toUpperCase()}</span>
+          {article.contentOrigin && article.contentOrigin !== "editorial" && (
+            <span className="format-badge" style={{ background: "var(--surface-alt, #eef2f7)", color: "var(--text)" }}>
+              {article.contentOrigin === "official_release"
+                ? "OFFICIAL RELEASE"
+                : article.contentOrigin === "government_release"
+                  ? "GOVERNMENT RELEASE"
+                  : article.contentOrigin === "data_report"
+                    ? "DATA REPORT"
+                    : article.contentOrigin === "original_report"
+                      ? "ORIGINAL REPORT"
+                      : "AUTOMATED NEWS DESK"}
+            </span>
+          )}
           {article.premium && <span className="exclusive-label">PREMIUM</span>}
         </div>
 
@@ -152,6 +172,60 @@ export default async function ArticlePage({
             inlineStory={inline}
             locked={isLocked}
           />
+
+          {(article.attributionText || article.sourceName || article.canonicalSourceUrl) && (
+            <aside
+              className="source-attribution-box"
+              aria-label="Source Attribution and Provenance"
+              style={{
+                marginTop: 24,
+                marginBottom: 20,
+                padding: "14px 16px",
+                border: "1px solid var(--border, #d8dee6)",
+                borderRadius: 6,
+                background: "var(--surface-alt, #f8fafc)",
+                fontSize: 13,
+                lineHeight: 1.55,
+              }}
+            >
+              {article.attributionText && (
+                <div style={{ fontWeight: 600 }}>{article.attributionText}</div>
+              )}
+              {!article.attributionText && article.sourceName && (
+                <div style={{ fontWeight: 600 }}>Source: {article.sourceName}</div>
+              )}
+              {article.originalPublishedAtIso && (
+                <div style={{ opacity: 0.85, marginTop: 4 }}>
+                  Original release date: {formatIstDateTime(article.originalPublishedAtIso)}
+                </div>
+              )}
+              {typeof article.licenseMetadata?.licenseName === "string" && (
+                <div style={{ opacity: 0.85, marginTop: 4 }}>
+                  Licence:{" "}
+                  {typeof article.licenseMetadata?.licenseUrl === "string" && /^https?:\/\//i.test(article.licenseMetadata.licenseUrl) ? (
+                    <a href={article.licenseMetadata.licenseUrl} target="_blank" rel="noopener noreferrer" className="text-link">
+                      {article.licenseMetadata.licenseName}
+                    </a>
+                  ) : (
+                    article.licenseMetadata.licenseName
+                  )}
+                </div>
+              )}
+              {article.canonicalSourceUrl && /^https?:\/\//i.test(article.canonicalSourceUrl) && (
+                <div style={{ marginTop: 6 }}>
+                  <a
+                    href={article.canonicalSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-link"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+                  >
+                    View original source release <ArrowUpRight size={13} />
+                  </a>
+                </div>
+              )}
+            </aside>
+          )}
 
           <div className="article-end">
             <span className="small-label">EXPLORE MORE</span>

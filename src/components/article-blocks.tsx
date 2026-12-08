@@ -14,7 +14,8 @@ function renderTextWithMarks(text: string, marks: TiptapMark[] | undefined, key:
     else if (m.type === "code") content = <code key={`${key}-c-${i}`}>{content}</code>;
     else if (m.type === "link" && typeof m.attrs?.href === "string") {
       const href = m.attrs.href;
-      const isExternal = href.startsWith("http");
+      const isExternal = /^https?:\/\//i.test(href);
+      if (!isExternal && !/^\/(?![\\/])|^#|^mailto:/i.test(href)) continue;
       content = isExternal ? (
         <a key={`${key}-l-${i}`} href={href} target="_blank" rel="noreferrer" className="article-inline-link">
           {content}

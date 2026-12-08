@@ -20,6 +20,11 @@ type PodcastRow = {
   durationLabel: string;
 };
 
+async function fetchMultimedia(signal?: AbortSignal) {
+  const res = await fetch("/api/admin/multimedia", { cache: "no-store", signal });
+  return res.ok ? res.json() as Promise<{ stories: VideoRow[]; episodes: PodcastRow[] }> : null;
+}
+
 export default function AdminMultimediaPage() {
   const [tab, setTab] = useState<"video" | "podcast">("video");
   const [stories, setStories] = useState<VideoRow[]>([]);
@@ -48,16 +53,22 @@ export default function AdminMultimediaPage() {
   });
 
   async function load() {
-    const res = await fetch("/api/admin/multimedia", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
+    const data = await fetchMultimedia();
+    if (data) {
       setStories(data.stories || []);
       setEpisodes(data.episodes || []);
     }
   }
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void fetchMultimedia(controller.signal).then(data => {
+      if (data && !controller.signal.aborted) {
+        setStories(data.stories || []);
+        setEpisodes(data.episodes || []);
+      }
+    }).catch(() => undefined);
+    return () => controller.abort();
   }, []);
 
   async function createVideo(e: React.FormEvent) {

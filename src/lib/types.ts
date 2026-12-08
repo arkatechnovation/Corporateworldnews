@@ -106,6 +106,16 @@ export type PublicArticle = {
   keyTakeaways: string[];
   tags: PublicTag[];
   viewCount: number;
+  sourceName?: string | null;
+  canonicalSourceUrl?: string | null;
+  attributionText?: string | null;
+  contentOrigin?: string | null;
+  publishingMode?: string | null;
+  licenseMetadata?: Record<string, unknown> | null;
+  originalPublishedAtIso?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoCanonicalUrl?: string | null;
 };
 
 export type PublicBreakingAlert = {
