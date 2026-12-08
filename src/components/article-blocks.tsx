@@ -3,8 +3,29 @@ import type { ReactNode } from "react";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import type { ArticleContentDoc, PublicArticle, TiptapMark, TiptapNode } from "@/lib/types";
 
+function linkifyPlainText(text: string, key: string): ReactNode {
+  const parts = text.split(/(https?:\/\/[^\s)<>]+)/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) =>
+    /^https?:\/\//i.test(part) ? (
+      <a
+        key={`${key}-u-${idx}`}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="article-inline-link"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
+}
+
 function renderTextWithMarks(text: string, marks: TiptapMark[] | undefined, key: string): ReactNode {
-  let content: ReactNode = text;
+  const hasLinkMark = marks?.some((m) => m.type === "link");
+  let content: ReactNode = hasLinkMark ? text : linkifyPlainText(text, key);
   if (!marks || !marks.length) return content;
   for (let i = 0; i < marks.length; i += 1) {
     const m = marks[i];

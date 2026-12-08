@@ -1,8 +1,20 @@
 import Parser from "rss-parser";
 import YahooFinance from "yahoo-finance2";
-import { eq, sql } from "drizzle-orm";
-import { pool, db, marketInstruments, macroIndicators, newsWireItems } from "@/db";
+import { desc, eq, isNull, sql } from "drizzle-orm";
+import {
+  pool,
+  db,
+  marketInstruments,
+  macroIndicators,
+  newsWireItems,
+  articles,
+  categories,
+  authors,
+  adminAuditLogs,
+} from "@/db";
 import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
+import { buildEditorialDoc, estimateReadTime, extractPlainText } from "@/lib/tiptap";
+import { slugify } from "@/lib/utils";
 import type { SparklinePoint } from "@/lib/types";
 
 const yf = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
@@ -117,15 +129,36 @@ export async function syncLiveMarketInstruments(options?: { force?: boolean }) {
     const live = row.yahooTicker ? quoteMap.get(row.yahooTicker) : undefined;
     if (!live) continue;
 
+    const nextPrice = formatMarketPrice(row.symbol, live.price);
+    const nextPct = formatPct(live.pct);
+    const nextAbs = `${live.abs >= 0 ? "+" : "−"}${Math.abs(live.abs).toFixed(2)}`;
+    const nextPoints = live.points.length || row.source === "seed" ? live.points : row.sparklinePoints;
+
+    const prevLast = row.sparklinePoints?.[row.sparklinePoints.length - 1];
+    const nextLast = nextPoints?.[nextPoints.length - 1];
+    const pointsChanged =
+      nextPoints.length !== (row.sparklinePoints?.length ?? 0) ||
+      prevLast?.time !== nextLast?.time ||
+      prevLast?.value !== nextLast?.value;
+
+    if (
+      nextPrice === row.price &&
+      nextPct === row.changePct &&
+      nextAbs === row.changeAbs &&
+      !pointsChanged
+    ) {
+      continue;
+    }
+
     await db
       .update(marketInstruments)
       .set({
-        price: formatMarketPrice(row.symbol, live.price),
+        price: nextPrice,
         numericPrice: Number(live.price.toFixed(2)),
-        changePct: formatPct(live.pct),
-        changeAbs: `${live.abs >= 0 ? "+" : "−"}${Math.abs(live.abs).toFixed(2)}`,
+        changePct: nextPct,
+        changeAbs: nextAbs,
         isUp: live.pct >= 0,
-        sparklinePoints: live.points.length || row.source === "seed" ? live.points : row.sparklinePoints,
+        ...(pointsChanged ? { sparklinePoints: nextPoints } : {}),
         source: "auto",
         updatedAt: now,
       })
@@ -133,7 +166,9 @@ export async function syncLiveMarketInstruments(options?: { force?: boolean }) {
     updated += 1;
   }
 
-  invalidateNewsroomCache([CACHE_TAGS.markets, CACHE_TAGS.home], ["/", "/markets"]);
+  if (updated > 0) {
+    invalidateNewsroomCache([CACHE_TAGS.markets, CACHE_TAGS.home], ["/", "/markets"]);
+  }
   return { updated, total: targets.length + missing.length, syncedAt: now.toISOString() };
 }
 
@@ -315,8 +350,130 @@ const RSS_FEEDS = [
   { source: "Mint Markets", category: "Markets", url: "https://www.livemint.com/rss/markets" },
   { source: "Mint Companies", category: "Corporate", url: "https://www.livemint.com/rss/companies" },
   { source: "The Hindu Business", category: "Economy & Business", url: "https://www.thehindu.com/business/feeder/default.rss" },
-  { source: "PIB India", category: "Government Policy", url: "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3" },
+  { source: "PIB India", category: "Government Policy", url: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3&reg=3" },
 ];
+
+const FALLBACK_WIRE_IMAGE =
+  "https://images.pexels.com/photos/38892300/pexels-photo-38892300.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=700&w=1100";
+
+export async function autoPublishWireItems(limit = 50): Promise<{ published: number }> {
+  const pending = await db
+    .select()
+    .from(newsWireItems)
+    .where(isNull(newsWireItems.importedArticleId))
+    .orderBy(desc(newsWireItems.publishedAt), desc(newsWireItems.id))
+    .limit(limit);
+
+  if (!pending.length) return { published: 0 };
+
+  const [cats, auths] = await Promise.all([
+    db.select().from(categories),
+    db.select().from(authors),
+  ]);
+  const defaultAuthor = auths[0];
+  if (!cats.length || !defaultAuthor) return { published: 0 };
+
+  let published = 0;
+  const now = new Date();
+  const tagsToInvalidate = new Set<string>([CACHE_TAGS.articles, CACHE_TAGS.home, CACHE_TAGS.wire]);
+  const pathsToInvalidate = new Set<string>(["/", "/latest", "/wire"]);
+
+  for (const wire of pending) {
+    const lowerCat = `${wire.category} ${wire.title}`.toLowerCase();
+    const matchedCat =
+      cats.find((c) => lowerCat.includes(c.slug)) ??
+      cats.find((c) => (lowerCat.includes("market") || lowerCat.includes("rbi") || lowerCat.includes("nifty") || lowerCat.includes("sensex")) && c.slug === "markets") ??
+      cats.find((c) => (lowerCat.includes("tech") || lowerCat.includes("ai") || lowerCat.includes("startup")) && c.slug === "technology") ??
+      cats.find((c) => (lowerCat.includes("compan") || lowerCat.includes("industr") || lowerCat.includes("corporate")) && c.slug === "companies") ??
+      cats.find((c) => c.slug === "economy") ??
+      cats[0];
+
+    const summary = (wire.summary || wire.title).trim();
+    const doc = buildEditorialDoc({
+      paragraphs: [summary],
+    });
+    doc.content.push({
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Source: " },
+        {
+          type: "text",
+          text: wire.source,
+          marks: [{ type: "link", attrs: { href: wire.url, target: "_blank", rel: "noopener noreferrer" } }],
+        },
+        { type: "text", text: " (" },
+        {
+          type: "text",
+          text: wire.url,
+          marks: [{ type: "link", attrs: { href: wire.url, target: "_blank", rel: "noopener noreferrer" } }],
+        },
+        { type: "text", text: ")" },
+      ],
+    });
+    const plainText = extractPlainText(doc);
+    const baseSlug = slugify(wire.title).slice(0, 110) || `wire-${wire.id}`;
+    const slug = `${baseSlug}-${wire.id}`;
+    const pubAt = wire.publishedAt && !Number.isNaN(new Date(wire.publishedAt).getTime()) ? new Date(wire.publishedAt) : now;
+
+    try {
+      const [created] = await db
+        .insert(articles)
+        .values({
+          slug,
+          title: wire.title,
+          summary,
+          kicker: wire.source.toUpperCase().slice(0, 120),
+          format: "news",
+          categoryId: matchedCat.id,
+          topic: wire.category || matchedCat.name,
+          authorId: defaultAuthor.id,
+          imageUrl: wire.imageUrl || FALLBACK_WIRE_IMAGE,
+          imageAlt: wire.title,
+          imageCredit: `Source: ${wire.source}`,
+          contentBlocks: doc,
+          keyTakeaways: [
+            `Published via ${wire.source} wire feed.`,
+          ],
+          plainText,
+          readTime: estimateReadTime(plainText || summary),
+          status: "published",
+          edition: "both",
+          publishedAt: pubAt,
+        })
+        .onConflictDoNothing({ target: articles.slug })
+        .returning({ id: articles.id, slug: articles.slug });
+
+      if (!created) continue;
+
+      await db
+        .update(newsWireItems)
+        .set({ importedArticleId: created.id })
+        .where(eq(newsWireItems.id, wire.id));
+
+      await db.insert(adminAuditLogs).values({
+        staffUserId: null,
+        staffName: "Wire Auto-Publisher",
+        action: "wire.auto_published",
+        entityType: "article",
+        entityId: String(created.id),
+        details: { wireId: wire.id, source: wire.source, slug: created.slug },
+      });
+
+      tagsToInvalidate.add(CACHE_TAGS.article(created.slug));
+      tagsToInvalidate.add(CACHE_TAGS.category(matchedCat.slug));
+      pathsToInvalidate.add(`/article/${created.slug}`);
+      pathsToInvalidate.add(`/${matchedCat.slug}`);
+      published += 1;
+    } catch {
+      // skip individual failing item without blocking the batch
+    }
+  }
+
+  if (published > 0) {
+    invalidateNewsroomCache(Array.from(tagsToInvalidate), Array.from(pathsToInvalidate));
+  }
+  return { published };
+}
 
 export async function syncOpenNewsWires() {
   let inserted = 0;
@@ -363,14 +520,24 @@ export async function syncOpenNewsWires() {
     }
   }
 
+  const auto = await autoPublishWireItems(50);
   invalidateNewsroomCache([CACHE_TAGS.wire, CACHE_TAGS.home], ["/", "/wire", "/latest"]);
-  return { inserted, feedsChecked: RSS_FEEDS.length };
+  return { inserted, autoPublished: auto.published, feedsChecked: RSS_FEEDS.length };
 }
 
 let activeSyncPromise: Promise<void> | null = null;
 
 let nextCheck = 0;
 let lastWireCheck = 0;
+let lastPruneCheck = 0;
+
+export async function pruneOldWireAndAuditLogs() {
+  const cutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  await Promise.all([
+    db.execute(sql`DELETE FROM news_wire_items WHERE imported_article_id IS NOT NULL AND created_at < ${cutoff}`),
+    db.execute(sql`DELETE FROM admin_audit_logs WHERE created_at < ${cutoff}`),
+  ]);
+}
 
 export function ensureFreshOpenData() {
   if (activeSyncPromise) return activeSyncPromise;
@@ -418,6 +585,10 @@ async function syncDueFeeds() {
   if (wireAge > 15 * 60 * 1000 && now - lastWireCheck >= 15 * 60 * 1000) {
     lastWireCheck = now;
     tasks.push(syncOpenNewsWires());
+  }
+  if (now - lastPruneCheck >= 24 * 3600 * 1000) {
+    lastPruneCheck = now;
+    tasks.push(pruneOldWireAndAuditLogs());
   }
 
   await Promise.allSettled(tasks);

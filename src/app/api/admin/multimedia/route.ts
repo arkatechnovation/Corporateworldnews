@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, videoStories, podcastEpisodes } from "@/db";
 import { requireStaff, recordAudit } from "@/lib/admin-helpers";
+import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
         entityId: created.id,
         details: { title: created.title },
       });
+      invalidateNewsroomCache([CACHE_TAGS.home], ["/", "/stories"]);
       return NextResponse.json({ story: created }, { status: 201 });
     }
 
@@ -127,6 +129,7 @@ export async function POST(request: Request) {
         entityId: created.id,
         details: { title: created.title },
       });
+      invalidateNewsroomCache([CACHE_TAGS.home], ["/", "/podcasts"]);
       return NextResponse.json({ episode: created }, { status: 201 });
     }
 
@@ -134,6 +137,92 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Multimedia create error:", error);
     return NextResponse.json({ error: "Could not save multimedia item (ensure npm run db:push has been run)." }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  const { session, errorResponse } = await requireStaff("editor", "media");
+  if (errorResponse || !session) return errorResponse!;
+
+  try {
+    const body = await request.json();
+    const id = Number(body.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return NextResponse.json({ error: "Invalid ID." }, { status: 400 });
+    }
+
+    if (body.kind === "video") {
+      const parsed = createVideoSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid video story." }, { status: 400 });
+      }
+      const d = parsed.data;
+      const [updated] = await db
+        .update(videoStories)
+        .set({
+          title: d.title,
+          summary: d.summary,
+          category: d.category,
+          videoUrl: d.videoUrl || null,
+          posterUrl: d.posterUrl,
+          durationLabel: d.durationLabel,
+          slides: d.slides,
+          articleSlug: d.articleSlug || null,
+        })
+        .where(eq(videoStories.id, id))
+        .returning();
+      if (!updated) return NextResponse.json({ error: "Video story not found." }, { status: 404 });
+
+      await recordAudit({
+        staffUserId: session.id,
+        staffName: session.name,
+        action: "video_story.updated",
+        entityType: "video_story",
+        entityId: updated.id,
+        details: { title: updated.title },
+      });
+      invalidateNewsroomCache([CACHE_TAGS.home], ["/", "/stories"]);
+      return NextResponse.json({ story: updated });
+    }
+
+    if (body.kind === "podcast") {
+      const parsed = createPodcastSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid podcast episode." }, { status: 400 });
+      }
+      const d = parsed.data;
+      const [updated] = await db
+        .update(podcastEpisodes)
+        .set({
+          title: d.title,
+          showName: d.showName,
+          hostName: d.hostName,
+          summary: d.summary,
+          audioUrl: d.audioUrl,
+          coverUrl: d.coverUrl,
+          durationLabel: d.durationLabel,
+          episodeNumber: d.episodeNumber,
+        })
+        .where(eq(podcastEpisodes.id, id))
+        .returning();
+      if (!updated) return NextResponse.json({ error: "Podcast episode not found." }, { status: 404 });
+
+      await recordAudit({
+        staffUserId: session.id,
+        staffName: session.name,
+        action: "podcast.updated",
+        entityType: "podcast_episode",
+        entityId: updated.id,
+        details: { title: updated.title },
+      });
+      invalidateNewsroomCache([CACHE_TAGS.home], ["/", "/podcasts"]);
+      return NextResponse.json({ episode: updated });
+    }
+
+    return NextResponse.json({ error: "Unsupported multimedia kind." }, { status: 400 });
+  } catch (error) {
+    console.error("Multimedia update error:", error);
+    return NextResponse.json({ error: "Could not update multimedia item." }, { status: 500 });
   }
 }
 
@@ -150,10 +239,12 @@ export async function DELETE(request: Request) {
 
   if (kind === "video") {
     await db.delete(videoStories).where(eq(videoStories.id, id));
+    invalidateNewsroomCache([CACHE_TAGS.home], ["/", "/stories"]);
     return NextResponse.json({ ok: true });
   }
   if (kind === "podcast") {
     await db.delete(podcastEpisodes).where(eq(podcastEpisodes.id, id));
+    invalidateNewsroomCache([CACHE_TAGS.home], ["/", "/podcasts"]);
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "Invalid kind." }, { status: 400 });

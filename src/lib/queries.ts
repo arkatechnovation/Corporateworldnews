@@ -87,7 +87,31 @@ export function formatIstDateTime(iso: string | Date): string {
 async function fetchJoinedArticles(whereClause?: ReturnType<typeof and>, limit = 100): Promise<PublicArticle[]> {
   const rows = await db
     .select({
-      article: articles,
+      article: {
+        id: articles.id,
+        slug: articles.slug,
+        title: articles.title,
+        summary: articles.summary,
+        kicker: articles.kicker,
+        format: articles.format,
+        topic: articles.topic,
+        imageUrl: articles.imageUrl,
+        imageAlt: articles.imageAlt,
+        imageCaption: articles.imageCaption,
+        imageCredit: articles.imageCredit,
+        publishedAt: articles.publishedAt,
+        createdAt: articles.createdAt,
+        updatedAt: articles.updatedAt,
+        readTime: articles.readTime,
+        isPremium: articles.isPremium,
+        isBreaking: articles.isBreaking,
+        isFeatured: articles.isFeatured,
+        edition: articles.edition,
+        correctionNote: articles.correctionNote,
+        contentBlocks: articles.contentBlocks,
+        keyTakeaways: articles.keyTakeaways,
+        viewCount: articles.viewCount,
+      },
       category: categories,
       author: authors,
     })

@@ -5,6 +5,34 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Film, Play, X } from "lucide-react";
 import type { VideoStoryItem } from "@/lib/multimedia";
 
+function getYoutubeId(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl) return null;
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.includes("youtube.com")) {
+      const v = u.searchParams.get("v");
+      if (v) return v;
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (parts[0] === "shorts" || parts[0] === "embed") return parts[1] ?? null;
+    }
+    if (u.hostname === "youtu.be") {
+      return u.pathname.replace(/^\//, "").split("/")[0] || null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getSafePosterUrl(story: VideoStoryItem): string {
+  const ytFromPoster = getYoutubeId(story.posterUrl);
+  if (ytFromPoster) return `https://img.youtube.com/vi/${ytFromPoster}/hqdefault.jpg`;
+  if (story.posterUrl) return story.posterUrl;
+  const ytFromVideo = getYoutubeId(story.videoUrl);
+  if (ytFromVideo) return `https://img.youtube.com/vi/${ytFromVideo}/hqdefault.jpg`;
+  return "";
+}
+
 export function WebStoriesPlayer({ stories }: { stories: VideoStoryItem[] }) {
   const [activeStory, setActiveStory] = useState<VideoStoryItem | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
@@ -71,7 +99,7 @@ export function WebStoriesPlayer({ stories }: { stories: VideoStoryItem[] }) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={story.posterUrl}
+              src={getSafePosterUrl(story)}
               alt={story.title}
               style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.82 }}
             />
@@ -168,14 +196,30 @@ export function WebStoriesPlayer({ stories }: { stories: VideoStoryItem[] }) {
             </button>
 
             {activeStory.videoUrl ? (
-              <video
-                src={activeStory.videoUrl}
-                poster={activeStory.posterUrl}
-                controls
-                autoPlay
-                playsInline
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
+              (() => {
+                const ytId = getYoutubeId(activeStory.videoUrl);
+                if (ytId) {
+                  return (
+                    <iframe
+                      src={`https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`}
+                      title={activeStory.title}
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                      style={{ width: "100%", height: "100%", border: 0, background: "#000" }}
+                    />
+                  );
+                }
+                return (
+                  <video
+                    src={activeStory.videoUrl}
+                    poster={getSafePosterUrl(activeStory)}
+                    controls
+                    autoPlay
+                    playsInline
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                );
+              })()
             ) : (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -9,6 +9,7 @@ export const ADMIN_MODULES = [
   { id: "frontpage", href: "/admin/frontpage", label: "Homepage Layout" },
   { id: "markets", href: "/admin/markets", label: "Market Data" },
   { id: "media", href: "/admin/media", label: "Media Library" },
+  { id: "multimedia", href: "/admin/multimedia", label: "Video & Podcasts" },
   { id: "taxonomy", href: "/admin/taxonomy", label: "Categories, Authors & Tags" },
   { id: "epaper", href: "/admin/epaper", label: "ePaper Editions" },
   { id: "audience", href: "/admin/audience", label: "Readers & Website Pages" },
