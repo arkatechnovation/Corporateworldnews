@@ -112,10 +112,7 @@ export default async function ArticlePage({
 
         <div className="article-byline-row">
           <div className="article-author">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={article.authorImage} alt={article.authorName} />
             <div>
-              <Link href={`/author/${article.author}`}>By {article.authorName}</Link>
               <span>
                 {formatIstDateTime(article.updatedAtIso)} · {article.readTime} min read
               </span>
@@ -173,21 +170,6 @@ export default async function ArticlePage({
             ))}
             <Link href="/latest">Latest News</Link>
           </div>
-
-          <div className="author-bio">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={article.authorImage} alt={article.authorName} loading="eager" />
-            <div>
-              <span className="small-label">ABOUT THE AUTHOR</span>
-              <h3>
-                <Link href={`/author/${article.author}`}>{article.authorName}</Link>
-              </h3>
-              <p>{article.authorBio}</p>
-              <Link href={`/author/${article.author}`} className="text-link">
-                More from {article.authorName.split(" ")[0]} <ArrowUpRight size={13} />
-              </Link>
-            </div>
-          </div>
         </div>
 
         <aside className="article-sidebar">
@@ -217,17 +199,6 @@ export default async function ArticlePage({
           <SectionHeading title={`More from ${article.categoryShort}`} href={`/${article.category}`} />
           <div className="related-grid">
             {related.map((a) => (
-              <ArticleCard key={a.slug} article={a} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {authorStories.length > 0 && (
-        <section className="article-related">
-          <SectionHeading title={`More by ${article.authorName}`} href={`/author/${article.author}`} />
-          <div className="related-grid">
-            {authorStories.map((a) => (
               <ArticleCard key={a.slug} article={a} />
             ))}
           </div>

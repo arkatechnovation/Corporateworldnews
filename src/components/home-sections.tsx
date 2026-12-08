@@ -65,18 +65,6 @@ export function EditorialHero({
           <Link href={storyHref(lead)}>{lead.title}</Link>
         </h1>
         <p>{lead.summary}</p>
-        <div className="hero-byline">
-          {lead.authorImage && <span className="author-avatar">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={lead.authorImage} alt={lead.authorName} />
-          </span>}
-          <div>
-            {lead.sourceUrl ? <span>{lead.authorName}</span> : <Link href={`/author/${lead.author}`}>{lead.authorName}</Link>}
-            <span>
-              {pubDate}{lead.readTime > 0 && ` · ${lead.readTime} min read`}
-            </span>
-          </div>
-        </div>
         <Link className="hero-read-link" href={storyHref(lead)}>
           Read the full story <ArrowUpRight size={17} />
         </Link>
@@ -410,9 +398,6 @@ export function LeadershipSection({
             <Link href={storyHref(feature)}>{feature.title}</Link>
           </h3>
           <p>{feature.summary}</p>
-          <span className="interview-author">
-            {feature.authorName} <span>·</span> {feature.readTime} min read
-          </span>
           <Link className="text-link" href={storyHref(feature)}>
             Read the interview <ArrowUpRight size={16} />
           </Link>
@@ -439,14 +424,6 @@ export function OpinionSection({ items }: { items: PublicArticle[] }) {
               <Link href={storyHref(article)}>{article.title}</Link>
             </h3>
             <p>{article.summary}</p>
-            <div className="opinion-author">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {article.authorImage && <img src={article.authorImage} alt={article.authorName} loading="lazy" decoding="async" />}
-              <div>
-                {article.sourceUrl ? <span>{article.authorName}</span> : <Link href={`/author/${article.author}`}>{article.authorName}</Link>}
-                <span>{article.authorRole}</span>
-              </div>
-            </div>
           </article>
         ))}
       </div>

@@ -12,15 +12,9 @@ export function CategoryLabel({ article, label }: { article: PublicArticle; labe
   );
 }
 
-export function ArticleMeta({ article, author = false }: { article: PublicArticle; author?: boolean }) {
+export function ArticleMeta({ article }: { article: PublicArticle; author?: boolean }) {
   return (
     <div className="article-meta">
-      {author && !article.sourceUrl && (
-        <>
-          <Link href={`/author/${article.author}`}>{article.authorName}</Link>
-          <span className="meta-dot">·</span>
-        </>
-      )}
       <span>{article.time}</span>
       <span className="meta-dot">·</span>
       {!article.sourceUrl && <Clock3 size={11} />}
