@@ -79,7 +79,7 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--admin-metric-columns, repeat(4, minmax(0, 1fr)))", gap: 14 }}>
         <div className="admin-card">
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#666" }}>
             <span>Total Article Views</span>
@@ -115,7 +115,7 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 20, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 1.4fr 1fr)", gap: 20, alignItems: "start" }}>
         <div className="admin-table-wrap">
           <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", gap: 8 }}>
             <BarChart3 size={16} />

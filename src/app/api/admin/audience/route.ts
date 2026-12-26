@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db, newsletterSubscribers, contactMessages, staticPages } from "@/db";
 import { requireStaff, recordAudit } from "@/lib/admin-helpers";
+import { notifyContactInbox } from "@/lib/contact-mail";
 import { CACHE_TAGS, invalidateNewsroomCache } from "@/lib/cache";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,27 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
+
+    if (body.kind === "resend") {
+      if (!Number.isSafeInteger(body.id) || body.id < 1) {
+        return NextResponse.json({ error: "Invalid inquiry." }, { status: 400 });
+      }
+      const [inquiry] = await db.select().from(contactMessages).where(eq(contactMessages.id, body.id)).limit(1);
+      if (!inquiry) return NextResponse.json({ error: "Inquiry not found." }, { status: 404 });
+      try {
+        await notifyContactInbox(inquiry);
+      } catch {
+        return NextResponse.json({ error: "SMTP delivery failed. The inquiry is still saved." }, { status: 502 });
+      }
+      await recordAudit({
+        staffUserId: session.id,
+        staffName: session.name,
+        action: "resend_notification",
+        entityType: "contact_message",
+        entityId: inquiry.id,
+      });
+      return NextResponse.json({ ok: true });
+    }
 
     if (body.kind === "message") {
       const id = Number(body.id);

@@ -162,7 +162,7 @@ export default function AdminFrontpagePage() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "280px 1fr 1fr", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 280px 1fr 1fr)", gap: 16, alignItems: "start" }}>
         <div className="admin-card">
           <h2>Homepage Zones</h2>
           <div style={{ display: "grid", gap: 6 }}>

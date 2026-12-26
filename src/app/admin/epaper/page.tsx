@@ -142,10 +142,10 @@ export default function AdminEpaperPage() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.3fr .8fr", gap: 18 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 1.3fr .8fr)", gap: 18 }}>
         <form onSubmit={publishEdition} className="admin-card" style={{ display: "grid", gap: 12 }}>
           <h2>Compose Edition</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "150px 130px 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 150px 130px 1fr)", gap: 10 }}>
             <input
               className="admin-input"
               type="date"

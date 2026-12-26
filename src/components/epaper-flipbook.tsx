@@ -132,7 +132,7 @@ export function EpaperFlipbook({
         )}
 
         {page === 2 && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+          <div className="epaper-stories">
             {featured.concat(extraArticles).slice(0, 4).map((article) => (
               <article
                 key={article.slug}
@@ -159,7 +159,7 @@ export function EpaperFlipbook({
               <h3 style={{ fontSize: 24, margin: "8px 0" }}>From the Newsroom</h3>
               <p style={{ fontSize: 13, lineHeight: 1.7 }}>{editorsNote}</p>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+            <div className="epaper-briefs">
               {extraArticles.slice(0, 3).map((article) => (
                 <article
                   key={article.slug}

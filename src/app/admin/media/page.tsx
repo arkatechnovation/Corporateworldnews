@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAdminList } from "../use-admin-list";
 import { Copy, Plus, Trash2, Upload } from "lucide-react";
 
 type MediaAsset = {
@@ -13,36 +14,13 @@ type MediaAsset = {
 };
 
 export default function AdminMediaPage() {
-  const [assets, setAssets] = useState<MediaAsset[]>([]);
+  const { items: assets, status, load } = useAdminList<MediaAsset>("/api/admin/media", "assets");
   const [file, setFile] = useState<File | null>(null);
   const [altText, setAltText] = useState("");
   const [credit, setCredit] = useState("Corporate News");
   const [extUrl, setExtUrl] = useState("");
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-
-  async function load() {
-    const res = await fetch("/api/admin/media", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      setAssets(data.assets || []);
-    }
-  }
-
-  useEffect(() => {
-    let active = true;
-    async function init() {
-      const res = await fetch("/api/admin/media", { cache: "no-store" });
-      if (res.ok && active) {
-        const data = await res.json();
-        setAssets(data.assets || []);
-      }
-    }
-    void init();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function uploadFile(e: React.FormEvent) {
     e.preventDefault();
@@ -98,7 +76,7 @@ export default function AdminMediaPage() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 1fr 1fr)", gap: 16, marginBottom: 20 }}>
         <div className="admin-card">
           <h2>Upload Image File</h2>
           <form onSubmit={uploadFile} style={{ display: "grid", gap: 10 }}>
@@ -155,6 +133,9 @@ export default function AdminMediaPage() {
           gap: 14,
         }}
       >
+        {status === "loading" && <p role="status">Loading media assets...</p>}
+        {status === "error" && <p role="alert">Could not load media assets. <button onClick={() => load()}>Retry</button></p>}
+        {status === "ready" && !assets.length && <p>No media assets yet.</p>}
         {assets.map((asset) => (
           <div key={asset.id} className="admin-card" style={{ padding: 10, margin: 0 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

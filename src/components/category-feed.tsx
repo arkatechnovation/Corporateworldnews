@@ -21,6 +21,16 @@ export function CategoryFeed({
   const filtered = articles.filter((article) => matchesTopic(article, topic));
   const pages = Math.ceil(filtered.length / pageSize);
   const shown = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const start = Math.max(2, Math.min(page - 1, pages - 3));
+  const visiblePages = pages <= 5
+    ? Array.from({ length: pages }, (_, i) => i + 1)
+    : [
+        1,
+        ...(start > 2 ? [null] : []),
+        start, start + 1, start + 2,
+        ...(start + 3 < pages ? [null] : []),
+        pages,
+      ];
 
   return (
     <div>
@@ -66,17 +76,20 @@ export function CategoryFeed({
           >
             <ChevronLeft size={16} />
           </button>
-          {Array.from({ length: pages }, (_, i) => (
-            <button
-              key={i}
-              className={page === i + 1 ? "active" : ""}
-              onClick={() => setPage(i + 1)}
-              aria-label={`Page ${i + 1}`}
-              aria-current={page === i + 1 ? "page" : undefined}
-            >
-              {i + 1}
-            </button>
-          ))}
+          {visiblePages.map((number, index) => {
+            if (number === null) return <span key={`gap-${index}`} aria-hidden="true">…</span>;
+            return (
+              <button
+                key={number}
+                className={page === number ? "active" : ""}
+                onClick={() => setPage(number)}
+                aria-label={`Page ${number}`}
+                aria-current={page === number ? "page" : undefined}
+              >
+                {number}
+              </button>
+            );
+          })}
           <button
             disabled={page === pages}
             onClick={() => setPage(page + 1)}

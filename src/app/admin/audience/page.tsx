@@ -20,6 +20,8 @@ export default function AdminAudiencePage() {
   const [pages, setPages] = useState<StaticPageRow[]>([]);
   const [selectedSlug, setSelectedSlug] = useState("about");
   const [savedNotice, setSavedNotice] = useState("");
+  const [sendingId, setSendingId] = useState<number | null>(null);
+  const [inboxNotice, setInboxNotice] = useState("");
 
   async function load() {
     const res = await fetch("/api/admin/audience", { cache: "no-store" });
@@ -55,6 +57,24 @@ export default function AdminAudiencePage() {
       body: JSON.stringify({ kind: "message", id, status }),
     });
     await load();
+  }
+
+  async function resend(id: number) {
+    setSendingId(id);
+    setInboxNotice("");
+    try {
+      const response = await fetch("/api/admin/audience", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "resend", id }),
+      });
+      const result = await response.json();
+      setInboxNotice(response.ok ? `Notification #${id} accepted by the mail server.` : result.error);
+    } catch {
+      setInboxNotice("Could not confirm delivery. Check the inbox before retrying.");
+    } finally {
+      setSendingId(null);
+    }
   }
 
   const activePage = pages.find((p) => p.slug === selectedSlug);
@@ -148,6 +168,7 @@ export default function AdminAudiencePage() {
 
       {tab === "messages" && (
         <div className="admin-table-wrap">
+          {inboxNotice && <p role="status" style={{ padding: 12 }}>{inboxNotice}</p>}
           <table className="admin-table">
             <thead>
               <tr>
@@ -161,7 +182,8 @@ export default function AdminAudiencePage() {
                 <tr key={m.id}>
                   <td>
                     <strong>{m.name}</strong>
-                    <div style={{ fontSize: 11, color: "#777" }}>{m.email}</div>
+                    <a href={`mailto:${encodeURIComponent(m.email).replace("%40", "@")}`} style={{ display: "block", fontSize: 12 }}>{m.email}</a>
+                    <small>#{m.id} · {new Date(m.createdAt).toLocaleString()}</small>
                   </td>
                   <td>
                     <strong>{m.subject}</strong>
@@ -177,6 +199,10 @@ export default function AdminAudiencePage() {
                       <option value="reviewed">Reviewed</option>
                       <option value="archived">Archived</option>
                     </select>
+                    <button type="button" className="outline-button" disabled={sendingId !== null}
+                      onClick={() => void resend(m.id)} style={{ marginTop: 8 }}>
+                      {sendingId === m.id ? "Sending…" : "Resend notification"}
+                    </button>
                   </td>
                 </tr>
               ))}

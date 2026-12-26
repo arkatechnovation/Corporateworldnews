@@ -72,13 +72,11 @@ export function PodcastHubClient({ episodes }: { episodes: PodcastEpisodeItem[] 
       />
 
       <section
+        className="podcast-feature"
         style={{
           border: "1px solid var(--line)",
           background: "var(--gold-light)",
-          padding: 28,
           display: "grid",
-          gridTemplateColumns: "220px 1fr",
-          gap: 28,
           alignItems: "center",
         }}
       >
@@ -137,7 +135,7 @@ export function PodcastHubClient({ episodes }: { episodes: PodcastEpisodeItem[] 
                   setCurrentTime(val);
                   if (audioRef.current) audioRef.current.currentTime = val;
                 }}
-                style={{ flex: 1, accentColor: "var(--gold)" }}
+                style={{ flex: 1, minWidth: 0, accentColor: "var(--gold)" }}
               />
               <span style={{ fontSize: 11, fontVariantNumeric: "tabular-nums", color: "var(--muted)" }}>
                 {formatClock(duration)}
@@ -187,12 +185,11 @@ export function PodcastHubClient({ episodes }: { episodes: PodcastEpisodeItem[] 
             const isCurrent = ep.id === activeEp.id;
             return (
               <article
+                className="podcast-episode"
                 key={ep.id}
                 onClick={() => selectEpisode(ep)}
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "72px 1fr auto",
-                  gap: 16,
                   alignItems: "center",
                   padding: 14,
                   border: "1px solid var(--line)",

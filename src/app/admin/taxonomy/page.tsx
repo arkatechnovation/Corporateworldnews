@@ -89,7 +89,7 @@ export default function AdminTaxonomyPage() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 1fr 1fr)", gap: 18 }}>
         <div className="admin-card">
           <h2>Journalists & Columnists ({authors.length})</h2>
           <form onSubmit={createAuthor} style={{ display: "grid", gap: 8, marginBottom: 16 }}>
@@ -137,7 +137,7 @@ export default function AdminTaxonomyPage() {
         <div className="admin-card">
           <h2>Companies & Topic Tags ({tags.length})</h2>
           <form onSubmit={createTag} style={{ display: "grid", gap: 8, marginBottom: 16 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 1fr 120px)", gap: 8 }}>
               <input
                 className="admin-input"
                 required
@@ -154,7 +154,7 @@ export default function AdminTaxonomyPage() {
                 <option value="topic">Topic</option>
               </select>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 1fr 120px)", gap: 8 }}>
               <input
                 className="admin-input"
                 placeholder="Ticker Symbol (e.g. RELIANCE)"

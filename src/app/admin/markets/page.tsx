@@ -229,7 +229,7 @@ export default function AdminMarketsPage() {
         <h2>Add Instrument</h2>
         <form
           onSubmit={addInstrument}
-          style={{ display: "grid", gridTemplateColumns: "140px 1fr 140px 140px 120px 110px auto", gap: 8 }}
+          style={{ display: "grid", gridTemplateColumns: "var(--admin-market-columns, 140px 1fr 140px 140px 120px 110px auto)", gap: 8 }}
         >
           <input
             className="admin-input"

@@ -31,7 +31,7 @@ export default function ReaderAccountPage() {
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, margin: "24px 0 48px" }}>
+      <div className="account-grid">
         <div className="admin-card">
           <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <UserRound size={18} /> Profile & Membership
@@ -58,7 +58,7 @@ export default function ReaderAccountPage() {
                   <option value="Global">Global</option>
                 </select>
               </label>
-              <div style={{ display: "flex", gap: 10 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                 <button className="gold-button" type="button" onClick={toggleMembership}>
                   <Sparkles size={14} />
                   {reader.tier === "premium" ? "Switch to Free Tier" : "Activate Premium Membership"}

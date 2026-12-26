@@ -26,6 +26,12 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => [index("newsletter_subscribers_created_idx").on(table.createdAt)]);
 
+export const contactRateLimits = pgTable("contact_rate_limits", {
+  key: varchar("key", { length: 64 }).primaryKey(),
+  attempts: integer("attempts").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [index("contact_limits_expiry_idx").on(table.expiresAt)]);
+
 export const contactMessages = pgTable("contact_messages", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 120 }).notNull(),

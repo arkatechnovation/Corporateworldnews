@@ -290,7 +290,7 @@ export default function AdminArticlesPage() {
             ))}
           </thead>
           <tbody>
-            {!loading && rows.length === 0 && <tr><td colSpan={6}>No articles found. Try another search or create a new article.</td></tr>}
+            {!loading && !error && rows.length === 0 && <tr><td colSpan={6}>No articles found. Try another search or create a new article.</td></tr>}
             {!loading && table.getRowModel().rows.map((row) => (
               <tr key={row.id}>
                 {row.getAllCells().map((cell) => (

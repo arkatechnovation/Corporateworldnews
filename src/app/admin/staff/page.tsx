@@ -158,7 +158,7 @@ export default function AdminStaffPage() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 20, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 340px 1fr)", gap: 20, alignItems: "start" }}>
         <form onSubmit={createStaff} className="admin-card" style={{ display: "grid", gap: 12 }}>
           <h2 style={{ margin: 0 }}>Invite / Create Staff</h2>
           <label style={{ fontSize: 12, display: "grid", gap: 4 }}>

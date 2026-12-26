@@ -270,7 +270,7 @@ export default function AdminMultimediaPage() {
       {notice && <div className="admin-card" style={{ color: "var(--gold-dark)", borderColor: "var(--gold)" }}>{notice}</div>}
 
       {tab === "video" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "360px 1fr", gap: 20, alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 360px 1fr)", gap: 20, alignItems: "start" }}>
           <form onSubmit={submitVideo} className="admin-card" style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h2 style={{ margin: 0 }}>
@@ -373,7 +373,7 @@ export default function AdminMultimediaPage() {
           </div>
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "360px 1fr", gap: 20, alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 360px 1fr)", gap: 20, alignItems: "start" }}>
           <form onSubmit={submitPodcast} className="admin-card" style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h2 style={{ margin: 0 }}>

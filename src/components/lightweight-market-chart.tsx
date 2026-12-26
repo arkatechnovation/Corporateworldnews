@@ -41,8 +41,7 @@ export function LightweightMarketChart({
         fixLeftEdge: true,
         fixRightEdge: true,
       },
-      width: el.clientWidth || 320,
-      height,
+      autoSize: true,
       handleScale: false,
       handleScroll: false,
     });
@@ -57,15 +56,7 @@ export function LightweightMarketChart({
     series.setData(points);
     chart.timeScale().fitContent();
 
-    const handleResize = () => {
-      if (ref.current) {
-        chart.applyOptions({ width: ref.current.clientWidth || 320 });
-      }
-    };
-    window.addEventListener("resize", handleResize);
-
     return () => {
-      window.removeEventListener("resize", handleResize);
       chart.remove();
     };
   }, [points, isUp, height]);

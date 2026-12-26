@@ -97,11 +97,11 @@ export default async function SectionPage({
                 <h2>Our newsroom is listening.</h2>
                 <p>
                   For editorial feedback and story tips, email{" "}
-                  <a href="mailto:editorial@corporatenews.in">editorial@corporatenews.in</a>. For
+                  <a href="mailto:info@corporateworldnews.net">info@corporateworldnews.net</a>. For
                   partnerships, contact{" "}
                   <a href="mailto:partnerships@corporatenews.in">partnerships@corporatenews.in</a>.
                 </p>
-                <ContactForm />
+                <ContactForm siteKey={process.env.GOOGLE_SITE_KEY || process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY} />
               </>
             )}
           </div>

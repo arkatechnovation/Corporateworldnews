@@ -71,15 +71,7 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
             <Link href="/#newsletter">{t(lang, "newsletter")}</Link>
             <Link href="/contact">{t(lang, "contact")}</Link>
             <Link href="/admin">{t(lang, "newsroomAdmin")}</Link>
-            <button
-              type="button"
-              onClick={() => setLang(lang === "en" ? "hi" : "en")}
-              title="Switch language (English / Hindi)"
-              aria-label="Switch language"
-            >
-              <Languages size={11} />
-              <span>{lang === "en" ? "हिंदी" : "EN"}</span>
-            </button>
+           
             <button
               type="button"
               onClick={() => setTheme(nextTheme)}
@@ -92,7 +84,7 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
               <span style={{ textTransform: "capitalize" }}>{theme}</span>
             </button>
             <button onClick={openAccount}>
-              {reader ? reader.name.split(" ")[0] : t(lang, "signIn")} <ArrowUpRight size={11} />
+              <span>{reader ? reader.name.split(" ")[0] : t(lang, "signIn")}</span> <ArrowUpRight size={11} />
             </button>
           </div>
         </div>
@@ -110,7 +102,7 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
           <Brand />
         </div>
         <div className="masthead-actions">
-          <button className="header-search" onClick={openSearch}>
+          <button className="header-search" onClick={openSearch} aria-label="Search news, companies & more">
             <Search size={17} />
             <span>Search news, companies & more</span>
             <kbd>⌘ K</kbd>
@@ -223,6 +215,19 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
             Digital ePaper
             <ArrowUpRight size={16} />
           </Link>
+          {([
+            ["/wire", "openWire"],
+            ["/stories", "stories"],
+            ["/podcasts", "podcasts"],
+            ["/#newsletter", "newsletter"],
+            ["/contact", "contact"],
+            ["/admin", "newsroomAdmin"],
+          ] as const).map(([href, label]) => (
+            <Link key={href} href={href} onClick={() => setMobileOpen(false)}>
+              {t(lang, label)}
+              <ArrowUpRight size={16} />
+            </Link>
+          ))}
         </nav>
       )}
     </header>

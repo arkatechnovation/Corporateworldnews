@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAdminList } from "../use-admin-list";
 import { Zap, Trash2 } from "lucide-react";
 
 type BreakingAlertRow = {
@@ -15,35 +16,12 @@ type BreakingAlertRow = {
 };
 
 export default function AdminBreakingPage() {
-  const [alerts, setAlerts] = useState<BreakingAlertRow[]>([]);
+  const { items: alerts, status, load } = useAdminList<BreakingAlertRow>("/api/admin/breaking", "alerts");
   const [label, setLabel] = useState("BREAKING NEWS");
   const [headline, setHeadline] = useState("");
   const [targetUrl, setTargetUrl] = useState("/latest");
   const [ttlMinutes, setTtlMinutes] = useState(120);
   const [busy, setBusy] = useState(false);
-
-  async function load() {
-    const res = await fetch("/api/admin/breaking", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      setAlerts(data.alerts || []);
-    }
-  }
-
-  useEffect(() => {
-    let active = true;
-    async function init() {
-      const res = await fetch("/api/admin/breaking", { cache: "no-store" });
-      if (res.ok && active) {
-        const data = await res.json();
-        setAlerts(data.alerts || []);
-      }
-    }
-    void init();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function createAlert(e: React.FormEvent) {
     e.preventDefault();
@@ -90,7 +68,7 @@ export default function AdminBreakingPage() {
       <div className="admin-card">
         <h2>Post New Breaking Alert</h2>
         <form onSubmit={createAlert} style={{ display: "grid", gap: 12 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "180px 1fr 220px 160px", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 180px 1fr 220px 160px)", gap: 10 }}>
             <select className="admin-select" value={label} onChange={(e) => setLabel(e.target.value)}>
               <option>BREAKING NEWS</option>
               <option>MARKET ALERT</option>
@@ -129,6 +107,9 @@ export default function AdminBreakingPage() {
         </form>
       </div>
 
+      {status === "loading" && <p role="status">Loading breaking alerts...</p>}
+      {status === "error" && <p role="alert">Could not load breaking alerts. <button onClick={() => load()}>Retry</button></p>}
+      {status === "ready" && !alerts.length && <p>No breaking alerts yet.</p>}
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>

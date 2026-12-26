@@ -24,11 +24,11 @@ export default async function LiveIndexPage() {
         {blogs.map((blog) => (
           <article
             key={blog.id}
+            className={blog.imageUrl ? "live-blog-card" : undefined}
             style={{
               border: "1px solid var(--line)",
               padding: 24,
               display: "grid",
-              gridTemplateColumns: blog.imageUrl ? "260px 1fr" : "1fr",
               gap: 24,
               alignItems: "center",
             }}

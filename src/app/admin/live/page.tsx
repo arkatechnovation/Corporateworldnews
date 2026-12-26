@@ -419,7 +419,7 @@ export default function AdminLivePage() {
                     </button>
                   </div>
                 )}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 180px", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "var(--admin-columns, 1fr 180px)", gap: 10 }}>
                   <input
                     className="admin-input"
                     required
