@@ -18,7 +18,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const blog = await getLiveBlogBySlug(slug);
   if (!blog) return { title: "Live coverage not found" };
-  return { title: blog.title, description: blog.summary };
+  return {
+    title: blog.title,
+    description: blog.summary,
+    alternates: { canonical: `/live/${blog.slug}` },
+  };
 }
 
 export default async function LiveBlogDetailPage({

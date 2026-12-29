@@ -2,25 +2,31 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://corporateworldnews.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "Corporate News — Business. Beyond the Headlines.",
+    default: "Corporate World News | Latest Business & Market Updates",
     template: "%s | Corporate News",
   },
   description:
-    "Independent journalism and informed perspectives on Indian and global business. Corporate news, markets, economy, technology, startups and leadership.",
+    "Get the latest Corporate World News, business headlines, stock market updates, economy, startups, industry insights and global corporate news.",
   keywords: [
+    "Corporate World News",
+    "Corporate News company",
+    "corporate media production",
+    "Corporate News India",
+    "Latest Business News",
+    "Stock Market News",
+    "Global Corporate News",
+    "Indian Business News",
     "corporate news",
-    "Indian business",
-    "markets",
-    "economy",
-    "technology",
-    "startups",
-    "business journalism",
   ],
   openGraph: {
-    title: "Corporate News — Business. Beyond the Headlines.",
-    description: "Your trusted lens on Indian and global business.",
+    title: "Corporate World News | Latest Business & Market Updates",
+    description:
+      "Get the latest Corporate World News, business headlines, stock market updates, economy, startups, industry insights and global corporate news.",
     type: "website",
     siteName: "Corporate News",
   },

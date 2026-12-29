@@ -69,7 +69,7 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
             <Link href="/podcasts">{t(lang, "podcasts")}</Link>
             <Link href="/epaper">{t(lang, "epaper")}</Link>
             <Link href="/#newsletter">{t(lang, "newsletter")}</Link>
-            <Link href="/contact">{t(lang, "contact")}</Link>
+            <Link href="/contact" target="_blank" rel="noopener noreferrer">{t(lang, "contact")}</Link>
             <Link href="/admin">{t(lang, "newsroomAdmin")}</Link>
            
             <button
@@ -165,9 +165,9 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
                 <Link href="/premium">Premium Stories</Link>
                 <Link href="/trending">Trending News</Link>
                 <Link href="/epaper">Digital ePaper</Link>
-                <Link href="/about">About the Publication</Link>
-                <Link href="/editorial-policy">Editorial Policy</Link>
-                <Link href="/contact">Contact Us</Link>
+                <Link href="/about" target="_blank" rel="noopener noreferrer">About the Publication</Link>
+                <Link href="/editorial-policy" target="_blank" rel="noopener noreferrer">Editorial Policy</Link>
+                <Link href="/contact" target="_blank" rel="noopener noreferrer">Contact Us</Link>
               </div>
             )}
           </div>
@@ -223,7 +223,7 @@ export function Header({ categories }: { categories: PublicCategory[] }) {
             ["/contact", "contact"],
             ["/admin", "newsroomAdmin"],
           ] as const).map(([href, label]) => (
-            <Link key={href} href={href} onClick={() => setMobileOpen(false)}>
+            <Link key={href} href={href} target={href === "/contact" ? "_blank" : undefined} rel={href === "/contact" ? "noopener noreferrer" : undefined} onClick={() => setMobileOpen(false)}>
               {t(lang, label)}
               <ArrowUpRight size={16} />
             </Link>

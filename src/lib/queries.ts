@@ -412,7 +412,18 @@ export const getHomepageData = unstable_cache(
     const corporateRadar = pick("corporate_radar", 4, "corporate");
     used = new Set<string>();
     const latestMain = pick("latest_main", 4);
-    const mostRead = allArticles.filter(a => a.viewCount > 0).sort((a,b) => b.viewCount - a.viewCount).slice(0,5);
+    const latestSlugs = new Set(latestMain.map((a) => a.slug));
+    const pinnedMostRead = zones["most_read"] ?? [];
+    const byViews = [...allArticles]
+      .filter((a) => a.viewCount > 0 && !latestSlugs.has(a.slug))
+      .sort((a, b) => b.viewCount - a.viewCount);
+    const mostRead: PublicArticle[] = [...pinnedMostRead.slice(0, 5)];
+    for (const candidate of [...byViews, ...allArticles.filter((a) => !latestSlugs.has(a.slug))]) {
+      if (mostRead.length >= 5) break;
+      if (!mostRead.some((m) => m.slug === candidate.slug)) {
+        mostRead.push(candidate);
+      }
+    }
     used = new Set<string>();
     const marketFeature = pick("market_feature", 1, "markets")[0];
     const marketBriefs = pick("market_brief", 2, "markets");

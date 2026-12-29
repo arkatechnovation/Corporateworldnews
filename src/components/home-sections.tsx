@@ -157,7 +157,7 @@ export function LatestSection({
           <span className="small-label">THE EDITOR’S NOTE</span>
           <p>Clarity in a world of noise.</p>
           <span>Independent reporting. Meaningful context. Every day.</span>
-          <Link href="/about">
+          <Link href="/about" target="_blank" rel="noopener noreferrer">
             Our promise to you <ArrowUpRight size={14} />
           </Link>
         </div>

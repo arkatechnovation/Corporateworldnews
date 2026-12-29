@@ -7,7 +7,7 @@ import { getCategories, getFrontPageStories, getStaticPagesMap } from "@/lib/que
 import { CategoryFeed } from "@/components/category-feed";
 import { ArticleMeta, CategoryLabel, HeadlineList } from "@/components/article-card";
 import { SectionHeading } from "@/components/section-heading";
-import { ContactForm } from "@/components/contact-form";
+import { informationPages } from "@/lib/pages";
 import { NewsletterSection } from "@/components/newsletter";
 
 export const revalidate = 60;
@@ -29,10 +29,11 @@ export async function generateMetadata({
       ? "Trending News"
       : section === "premium"
       ? "Premium Stories"
-      : section === "contact"
-      ? "Contact Us"
       : "Corporate News");
-  return { title };
+  return {
+    title,
+    alternates: { canonical: `/${section}` },
+  };
 }
 
 export default async function SectionPage({
@@ -53,57 +54,28 @@ export default async function SectionPage({
   const category = categories.find((c) => c.slug === section);
   const info = pagesMap[section];
 
-  if (info || section === "contact") {
+  if (info) {
     return (
       <main className="container" id="main-content">
         <div className="page-heading">
-          <span className="eyebrow">{info?.eyebrow || "GET IN TOUCH"}</span>
-          <h1>{info?.title || "Let’s start a conversation."}</h1>
-          <p>
-            {info?.introduction ||
-              "Story ideas, feedback, partnerships or a simple hello. We’d love to hear from you."}
-          </p>
+          <span className="eyebrow">{info.eyebrow}</span>
+          <h1>{info.title}</h1>
+          <p>{info.introduction}</p>
         </div>
         <div className="info-layout">
           <aside className="info-sidebar">
             <h3>Corporate News</h3>
-            {[
-              { slug: "about", name: "About the Publication" },
-              { slug: "editorial-policy", name: "Editorial Policy" },
-              { slug: "contact", name: "Contact Us" },
-              { slug: "advertise", name: "Advertise With Us" },
-              { slug: "privacy", name: "Privacy Policy" },
-              { slug: "terms", name: "Terms & Conditions" },
-            ].map((item) => (
-              <Link
-                href={`/${item.slug}`}
-                key={item.slug}
-                className={item.slug === section ? "active" : ""}
-              >
-                {item.name}
-              </Link>
+            {Object.entries(informationPages).map(([slug, page]) => (
+              <Link href={`/${slug}`} target="_blank" rel="noopener noreferrer" key={slug}>{page.title}</Link>
             ))}
           </aside>
           <div className="info-content">
-            {info ? (
-              info.sections.map((item) => (
-                <section key={item.title}>
-                  <h2>{item.title}</h2>
-                  <p>{item.text}</p>
-                </section>
-              ))
-            ) : (
-              <>
-                <h2>Our newsroom is listening.</h2>
-                <p>
-                  For editorial feedback and story tips, email{" "}
-                  <a href="mailto:info@corporateworldnews.net">info@corporateworldnews.net</a>. For
-                  partnerships, contact{" "}
-                  <a href="mailto:partnerships@corporatenews.in">partnerships@corporatenews.in</a>.
-                </p>
-                <ContactForm siteKey={process.env.GOOGLE_SITE_KEY || process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY} />
-              </>
-            )}
+            {info.sections.map((item) => (
+              <section key={item.title}>
+                <h2>{item.title}</h2>
+                <p>{item.text}</p>
+              </section>
+            ))}
           </div>
         </div>
       </main>

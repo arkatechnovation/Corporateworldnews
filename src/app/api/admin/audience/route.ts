@@ -1,3 +1,4 @@
+import { resolvePage } from "@/lib/pages";
 import { NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db, newsletterSubscribers, contactMessages, staticPages } from "@/db";
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
     db.select().from(staticPages),
   ]);
 
-  return NextResponse.json({ subscribers, messages, pages });
+  return NextResponse.json({ subscribers, messages, pages: pages.map(resolvePage) });
 }
 
 export async function PATCH(request: Request) {

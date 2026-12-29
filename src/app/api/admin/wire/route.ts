@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db, newsWireItems, articles, categories, authors, articleRevisions } from "@/db";
 import { requireStaff, recordAudit } from "@/lib/admin-helpers";
-import { syncOpenNewsWires } from "@/lib/open-data";
+import { buildWireParagraphs, scrapeArticleDetails, syncOpenNewsWires } from "@/lib/open-data";
 import { buildEditorialDoc, extractPlainText } from "@/lib/tiptap";
 import { slugify } from "@/lib/utils";
 
@@ -76,9 +76,11 @@ export async function POST(request: Request) {
       }
 
       const summary = wire.summary || wire.title;
+      const scraped = await scrapeArticleDetails(wire.url, { timeoutMs: 5000, maxParagraphs: 12 });
+      const paragraphs = buildWireParagraphs(summary, scraped.paragraphs);
       const doc = buildEditorialDoc({
         paragraphs: [
-          summary,
+          ...(paragraphs.length ? paragraphs : [summary]),
           `This developing briefing was sourced from ${wire.source} (${wire.category}). Our editorial desk is adding deeper corporate and market context.`,
           `Source reference: ${wire.url}`,
         ],
@@ -90,6 +92,7 @@ export async function POST(request: Request) {
       const slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
       const fallbackImg =
         wire.imageUrl ||
+        scraped.imageUrl ||
         "https://images.pexels.com/photos/38892300/pexels-photo-38892300.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=700&w=1100";
 
       const [created] = await db

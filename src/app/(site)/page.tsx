@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { storyHref } from "@/lib/utils";
 import { MarketStrip } from "@/components/market-strip";
 import { LivePulseBar } from "@/components/live-pulse-bar";
@@ -22,6 +23,23 @@ import {
 } from "@/lib/queries";
 
 export const revalidate = 45;
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Corporate World News | Latest Business & Market Updates",
+  },
+  description:
+    "Get the latest Corporate World News, business headlines, stock market updates, economy, startups, industry insights and global corporate news.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "Corporate World News | Latest Business & Market Updates",
+    description:
+      "Get the latest Corporate World News, business headlines, stock market updates, economy, startups, industry insights and global corporate news.",
+    url: "/",
+  },
+};
 
 export default async function HomePage() {
   const [home, markets] = await Promise.all([

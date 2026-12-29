@@ -6,6 +6,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Podcasts & Audio Briefings",
   description: "Daily morning market briefings, closing bell wraps, and corporate deep-dive podcasts.",
+  alternates: { canonical: "/podcasts" },
 };
 
 export default async function PodcastsPage() {

@@ -3,7 +3,10 @@ import { searchPublishedArticles } from "@/lib/queries";
 import { SearchResults } from "@/components/search-results";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Search" };
+export const metadata: Metadata = {
+  title: "Search",
+  alternates: { canonical: "/search" },
+};
 
 export default async function SearchPage({
   searchParams,

@@ -9,6 +9,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "India & World Wire",
   description: "Indian and international business headlines and central bank releases.",
+  alternates: { canonical: "/wire" },
 };
 
 export default async function WirePage() {

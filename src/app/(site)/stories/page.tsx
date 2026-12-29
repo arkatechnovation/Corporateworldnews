@@ -6,6 +6,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Video News & Web Stories",
   description: "Short-form vertical business explainers, market reels, and visual briefings.",
+  alternates: { canonical: "/stories" },
 };
 
 export default async function WebStoriesPage() {

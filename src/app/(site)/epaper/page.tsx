@@ -4,7 +4,10 @@ import { getEpaperArchive, getMarketInstruments, getPublishedArticles } from "@/
 import { EpaperFlipbook } from "@/components/epaper-flipbook";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "Digital ePaper" };
+export const metadata: Metadata = {
+  title: "Digital ePaper",
+  alternates: { canonical: "/epaper" },
+};
 
 export default async function EpaperPage({
   searchParams,

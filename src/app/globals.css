@@ -374,3 +374,9 @@ body{font-size:16px;line-height:1.58}
   .footer-brand .brand-name,.epaper-issue .brand-name{font-size:min(6vw,27px)}
   .epaper-issue{padding:12px}
 }
+
+.publication-article { max-width: 780px; margin: 35px auto 60px; }
+.publication-article section + section { margin-top: 30px; }
+.contact-details { min-width: 0; overflow-wrap: anywhere; }
+.contact-details a { color: var(--gold-dark); text-decoration: underline; }
+.contact-details iframe { display: block; margin: 20px 0 12px; }

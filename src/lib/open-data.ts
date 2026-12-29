@@ -1,4 +1,5 @@
 import Parser from "rss-parser";
+import * as cheerio from "cheerio";
 import YahooFinance from "yahoo-finance2";
 import { desc, eq, isNull, sql } from "drizzle-orm";
 import {
@@ -356,6 +357,161 @@ const RSS_FEEDS = [
 const FALLBACK_WIRE_IMAGE =
   "https://images.pexels.com/photos/38892300/pexels-photo-38892300.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=700&w=1100";
 
+const SHORT_BOILERPLATE_PATTERNS = [
+  /cookie/i,
+  /subscribe/i,
+  /sign in/i,
+  /log in/i,
+  /follow us/i,
+  /whatsapp/i,
+  /telegram/i,
+  /newsletter/i,
+  /advertisement/i,
+  /read more:/i,
+  /also read/i,
+];
+
+const PROMO_BOILERPLATE_PATTERNS = [
+  /catch all the .* news/i,
+  /download the .* app/i,
+  /get daily market updates/i,
+  /latest news updates on live\s*mint/i,
+  /all rights reserved/i,
+  /copyright\s*©/i,
+  /^(also read|read more|read also|recommended)\b/i,
+  /^disclaimer\s*:/i,
+  /subscribe to .* (newsletter|mint|economic times)/i,
+  /association with mint|at mint, (he|she) writes/i,
+];
+
+function normalizeText(raw: string): string {
+  return raw
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isBoilerplate(text: string): boolean {
+  if (PROMO_BOILERPLATE_PATTERNS.some((re) => re.test(text))) return true;
+  if (text.length < 200 && SHORT_BOILERPLATE_PATTERNS.some((re) => re.test(text))) return true;
+  return false;
+}
+
+export async function scrapeArticleDetails(
+  url: string,
+  options?: { timeoutMs?: number; maxParagraphs?: number }
+): Promise<{ paragraphs: string[]; imageUrl: string | null }> {
+  if (!url || !/^https?:\/\//i.test(url)) {
+    return { paragraphs: [], imageUrl: null };
+  }
+
+  const timeoutMs = options?.timeoutMs ?? 5500;
+  const maxParagraphs = options?.maxParagraphs ?? 12;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (compatible; CorporateWorldNews/2.0; +https://www.corporateworldnews.net)",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
+      },
+      redirect: "follow",
+    });
+
+    if (!res.ok) return { paragraphs: [], imageUrl: null };
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("text/html") && !contentType.includes("application/xhtml")) {
+      return { paragraphs: [], imageUrl: null };
+    }
+
+    const html = await res.text();
+    const $ = cheerio.load(html);
+
+    const ogImage =
+      $('meta[property="og:image"]').attr("content")?.trim() ||
+      $('meta[name="twitter:image"]').attr("content")?.trim() ||
+      null;
+    const imageUrl = ogImage && /^https?:\/\//i.test(ogImage) ? ogImage : null;
+
+    $(
+      "script, style, noscript, iframe, nav, footer, header, aside, form, button, svg, figure, figcaption, [aria-hidden='true'], .advertisement, .ad, .ads, .social-share, .share-bar, .related-articles, .comments, .author-bio, .authorBio, .author-info, .author-desc, .about-author, [class*='authorBio'], [class*='author-bio'], [class*='appDownload'], [class*='promo']"
+    ).remove();
+
+    const selectors = [
+      "article p",
+      '[itemprop="articleBody"] p',
+      '[role="main"] p',
+      "main p",
+      ".story-content p",
+      ".article-content p",
+      ".post-content p",
+      "p",
+    ];
+
+    let nodes = $();
+    for (const sel of selectors) {
+      const matched = $(sel);
+      if (matched.length >= 2) {
+        nodes = matched;
+        break;
+      }
+      if (matched.length > nodes.length) {
+        nodes = matched;
+      }
+    }
+
+    const seen = new Set<string>();
+    const paragraphs: string[] = [];
+    let totalChars = 0;
+
+    nodes.each((_, el) => {
+      if (paragraphs.length >= maxParagraphs || totalChars >= 4500) return false;
+      const rawText = $(el).text();
+      const chunks = rawText
+        .split(/(?:<br\s*\/?>\s*){2,}/i)
+        .map((chunk) => normalizeText(chunk))
+        .filter(Boolean);
+
+      for (const text of chunks) {
+        if (paragraphs.length >= maxParagraphs || totalChars >= 4500) break;
+        if (text.length < 45) continue;
+        if (isBoilerplate(text)) continue;
+
+        const key = text.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        paragraphs.push(text);
+        totalChars += text.length;
+      }
+    });
+
+    return { paragraphs, imageUrl };
+  } catch {
+    return { paragraphs: [], imageUrl: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function buildWireParagraphs(summary: string, scrapedParagraphs: string[]): string[] {
+  const cleanSummary = normalizeText(summary);
+  if (!scrapedParagraphs.length) {
+    return cleanSummary ? [cleanSummary] : [];
+  }
+
+  const firstLower = scrapedParagraphs[0].toLowerCase();
+  const summaryPrefix = cleanSummary.slice(0, 60).toLowerCase();
+  if (cleanSummary && summaryPrefix && !firstLower.includes(summaryPrefix)) {
+    return [cleanSummary, ...scrapedParagraphs];
+  }
+  return scrapedParagraphs;
+}
+
 export async function autoPublishWireItems(limit = 50): Promise<{ published: number }> {
   const pending = await db
     .select()
@@ -389,8 +545,10 @@ export async function autoPublishWireItems(limit = 50): Promise<{ published: num
       cats[0];
 
     const summary = (wire.summary || wire.title).trim();
+    const scraped = await scrapeArticleDetails(wire.url, { timeoutMs: 5000, maxParagraphs: 12 });
+    const paragraphs = buildWireParagraphs(summary, scraped.paragraphs);
     const doc = buildEditorialDoc({
-      paragraphs: [summary],
+      paragraphs: paragraphs.length ? paragraphs : [summary],
     });
     doc.content.push({
       type: "paragraph",
@@ -427,7 +585,7 @@ export async function autoPublishWireItems(limit = 50): Promise<{ published: num
           categoryId: matchedCat.id,
           topic: wire.category || matchedCat.name,
           authorId: defaultAuthor.id,
-          imageUrl: wire.imageUrl || FALLBACK_WIRE_IMAGE,
+          imageUrl: wire.imageUrl || scraped.imageUrl || FALLBACK_WIRE_IMAGE,
           imageAlt: wire.title,
           imageCredit: `Source: ${wire.source}`,
           contentBlocks: doc,

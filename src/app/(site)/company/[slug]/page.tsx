@@ -21,6 +21,7 @@ export async function generateMetadata({
   const { tag } = await getArticlesByTagSlug(slug);
   return {
     title: tag ? `${tag.name}${tag.tickerSymbol ? ` (${tag.tickerSymbol})` : ""} News` : `${slug.toUpperCase()} Coverage`,
+    alternates: { canonical: `/company/${slug}` },
   };
 }
 

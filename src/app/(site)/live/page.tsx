@@ -7,7 +7,10 @@ import { formatRelativeTimeClient } from "@/lib/utils";
 import { NewsletterSection } from "@/components/newsletter";
 
 export const revalidate = 15;
-export const metadata: Metadata = { title: "Live Coverage" };
+export const metadata: Metadata = {
+  title: "Live Coverage",
+  alternates: { canonical: "/live" },
+};
 
 export default async function LiveIndexPage() {
   const [blogs, wire] = await Promise.all([getLiveBlogs(), getNewsWireItems(40)]);

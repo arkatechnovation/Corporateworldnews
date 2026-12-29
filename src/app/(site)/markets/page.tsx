@@ -14,6 +14,7 @@ export const revalidate = 30;
 export const metadata: Metadata = {
   title: "Markets & Data Terminal",
   description: "Live Indian equity indices, top gainers & losers, commodities, currency rates and markets coverage.",
+  alternates: { canonical: "/markets" },
 };
 
 export default async function MarketsPage({

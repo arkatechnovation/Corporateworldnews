@@ -13,7 +13,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const allAuthors = await getAuthors();
-  return { title: allAuthors.find((a) => a.slug === slug)?.name || "Author" };
+  return {
+    title: allAuthors.find((a) => a.slug === slug)?.name || "Author",
+    alternates: { canonical: `/author/${slug}` },
+  };
 }
 
 export default async function AuthorPage({
