@@ -61,9 +61,9 @@ export function EditorialHero({
           {lead.kicker || "THE BIG PICTURE"}
           {lead.premium && <span className="exclusive-label">EXCLUSIVE</span>}
         </div>
-        <h1>
+        <h2>
           <Link href={storyHref(lead)}>{lead.title}</Link>
-        </h1>
+        </h2>
         <p>{lead.summary}</p>
         <Link className="hero-read-link" href={storyHref(lead)}>
           Read the full story <ArrowUpRight size={17} />

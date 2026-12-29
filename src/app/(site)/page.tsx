@@ -71,6 +71,7 @@ export default async function HomePage() {
         }}
       />
       <MarketStrip initialItems={markets.strip} />
+      <h1 className="sr-only">Corporate World News</h1>
       <div className="container">
         <LivePulseBar
           initialAlerts={alerts}
