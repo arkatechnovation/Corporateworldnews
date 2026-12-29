@@ -36,8 +36,15 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Corporate World News | Latest Business & Market Updates",
     description:
-      "Get the latest Corporate World News, business headlines, stock market updates, economy, startups, industry insights and global corporate news.",
+      "Get the latest business news, stock market updates and corporate headlines.",
+    siteName: "Corporate World News",
     url: "/",
+    type: "website",
+    locale: "en_IN",
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
@@ -51,6 +58,18 @@ export default async function HomePage() {
 
   return (
     <main id="main-content">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Corporate World News",
+            alternateName: "CWN",
+            url: "https://www.corporateworldnews.net/",
+          }),
+        }}
+      />
       <MarketStrip initialItems={markets.strip} />
       <div className="container">
         <LivePulseBar

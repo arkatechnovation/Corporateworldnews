@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://corporateworldnews.com";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL("https://www.corporateworldnews.net"),
   title: {
     default: "Corporate World News | Latest Business & Market Updates",
     template: "%s | Corporate News",
@@ -27,8 +25,9 @@ export const metadata: Metadata = {
     title: "Corporate World News | Latest Business & Market Updates",
     description:
       "Get the latest Corporate World News, business headlines, stock market updates, economy, startups, industry insights and global corporate news.",
+    siteName: "Corporate World News",
+    locale: "en_IN",
     type: "website",
-    siteName: "Corporate News",
   },
 };
 
