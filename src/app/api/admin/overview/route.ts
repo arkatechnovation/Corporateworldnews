@@ -27,10 +27,6 @@ export async function GET() {
     activeAlerts,
     activeLive,
     marketRows,
-    subscriberCount,
-    unreadMessages,
-    recentLogs,
-    recentArticles,
   ] = await Promise.all([
     read("articles", db
       .select({ status: articles.status, count: sql<number>`count(*)::int` })
@@ -39,6 +35,13 @@ export async function GET() {
     read("breaking", db.select({ id: breakingAlerts.id, label: breakingAlerts.label, headline: breakingAlerts.headline, isActive: breakingAlerts.isActive }).from(breakingAlerts).where(and(eq(breakingAlerts.isActive, true), lte(breakingAlerts.startsAt, new Date()), or(isNull(breakingAlerts.expiresAt), gt(breakingAlerts.expiresAt, new Date())))).orderBy(desc(breakingAlerts.updatedAt))),
     read("live", db.select({ id: liveBlogs.id, slug: liveBlogs.slug, title: liveBlogs.title }).from(liveBlogs).where(eq(liveBlogs.status, "live"))),
     read("markets", db.select({ updatedAt: sql<Date | null>`max(${marketInstruments.updatedAt})` }).from(marketInstruments)),
+  ]);
+  const [
+    subscriberCount,
+    unreadMessages,
+    recentLogs,
+    recentArticles,
+  ] = await Promise.all([
     read("audience", db.select({ count: sql<number>`count(*)::int` }).from(newsletterSubscribers)),
     read("audience", db
       .select({ count: sql<number>`count(*)::int` })

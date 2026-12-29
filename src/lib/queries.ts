@@ -356,8 +356,8 @@ export const getMarketInstruments = unstable_cache(
 
 export const getHomepageData = unstable_cache(
   async (edition: "india" | "global" = "india") => {
-    const [allArticles, slotRows, alerts, blogs] = await Promise.all([
-      getFrontPageStories(),
+    const allArticles = await getFrontPageStories();
+    const [slotRows, alerts, blogs] = await Promise.all([
       db
         .select()
         .from(homepageSlots)

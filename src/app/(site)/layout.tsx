@@ -1,3 +1,4 @@
+import { isConnectionLimit } from "@/db";
 import type { ReactNode } from "react";
 import { RefreshEdition } from "@/components/refresh-edition";
 import { ReaderProvider } from "@/components/reader-provider";
@@ -7,10 +8,14 @@ import { BackToTop } from "@/components/back-to-top";
 import { getCategories, getPublishedArticles } from "@/lib/queries";
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const [categories, initialStories] = await Promise.all([
+  const result = await Promise.all([
     getCategories(),
     getPublishedArticles(25),
-  ]);
+  ]).catch((error) => {
+    if (!isConnectionLimit(error)) throw error;
+    return null;
+  });
+  const [categories, initialStories] = result ?? [[], []];
 
   return (
     <>

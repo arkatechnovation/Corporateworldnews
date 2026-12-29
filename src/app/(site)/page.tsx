@@ -1,3 +1,4 @@
+import { isConnectionLimit } from "@/db";
 import type { Metadata } from "next";
 import { storyHref } from "@/lib/utils";
 import { MarketStrip } from "@/components/market-strip";
@@ -64,10 +65,15 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [home, markets] = await Promise.all([
+  const result = await Promise.all([
     getHomepageData("india"),
     getMarketInstruments(),
-  ]);
+  ]).catch((error) => {
+    if (!isConnectionLimit(error)) throw error;
+    return null;
+  });
+  if (!result) return <main id="main-content">News is temporarily unavailable. Please refresh shortly.</main>;
+  const [home, markets] = result;
 
   const { slots, alerts, activeLiveBlog } = home;
 

@@ -13,9 +13,6 @@ export async function GET() {
     articleStats,
     topArticles,
     authorProductivity,
-    categoryStats,
-    readerStats,
-    subscriberSources,
   ] = await Promise.all([
     db
       .select({
@@ -53,6 +50,12 @@ export async function GET() {
       .leftJoin(articles, eq(articles.authorId, authors.id))
       .groupBy(authors.id, authors.name, authors.roleTitle)
       .orderBy(desc(sql`coalesce(sum(${articles.viewCount}), 0)`)),
+  ]);
+  const [
+    categoryStats,
+    readerStats,
+    subscriberSources,
+  ] = await Promise.all([
     db
       .select({
         categoryId: categories.id,

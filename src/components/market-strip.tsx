@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { subscribePulse } from "@/lib/pulse-client";
 import { useEffect, useState } from "react";
 import { TrendingUp, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import type { PublicMarketInstrument } from "@/lib/types";
@@ -9,21 +10,9 @@ import { formatIstClock } from "@/lib/utils";
 export function MarketStrip({ initialItems }: { initialItems: PublicMarketInstrument[] }) {
   const [items, setItems] = useState<PublicMarketInstrument[]>(initialItems);
 
-  useEffect(() => {
-    const timer = window.setInterval(async () => {
-      try {
-        const res = await fetch("/api/pulse", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.strip) && data.strip.length) {
-          setItems(data.strip);
-        }
-      } catch {
-        // silent background poll
-      }
-    }, 25000);
-    return () => window.clearInterval(timer);
-  }, []);
+  useEffect(() => subscribePulse((data) => {
+    if (data.strip?.length) setItems(data.strip);
+  }), []);
 
   const lastUpdated = items[0]?.updatedAtIso
     ? `${formatIstClock(items[0].updatedAtIso)} IST`

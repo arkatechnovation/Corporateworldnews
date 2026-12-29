@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { subscribePulse } from "@/lib/pulse-client";
 import { useEffect, useState } from "react";
 import { ArrowRight, Radio } from "lucide-react";
 import type { PublicBreakingAlert } from "@/lib/types";
@@ -25,20 +26,10 @@ export function LivePulseBar({
   const [activeLive, setActiveLive] = useState<LiveSummary>(initialLive);
   const [index, setIndex] = useState(0);
 
-  useEffect(() => {
-    const poll = window.setInterval(async () => {
-      try {
-        const res = await fetch("/api/pulse", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.alerts)) setAlerts(data.alerts);
-        if (data.activeLive !== undefined) setActiveLive(data.activeLive);
-      } catch {
-        // silent background poll
-      }
-    }, 20000);
-    return () => window.clearInterval(poll);
-  }, []);
+  useEffect(() => subscribePulse((data) => {
+    if (Array.isArray(data.alerts)) setAlerts(data.alerts);
+    if (data.activeLive !== undefined) setActiveLive(data.activeLive);
+  }), []);
 
   useEffect(() => {
     if (alerts.length <= 1) return;
