@@ -41,6 +41,21 @@ export const metadata: Metadata = {
     url: "/",
     type: "website",
     locale: "en_IN",
+    images: [
+      {
+        url: "/logo/Corporate_World_News_logo.png",
+        width: 2085,
+        height: 796,
+        alt: "Corporate World News",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Corporate World News | Latest Business & Market Updates",
+    description:
+      "Get the latest business news, stock market updates and corporate headlines.",
+    images: ["/logo/Corporate_World_News_logo.png"],
   },
   robots: {
     index: true,

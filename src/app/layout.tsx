@@ -28,6 +28,26 @@ export const metadata: Metadata = {
     siteName: "Corporate World News",
     locale: "en_IN",
     type: "website",
+    images: [
+      {
+        url: "/logo/Corporate_World_News_logo.png",
+        width: 2085,
+        height: 796,
+        alt: "Corporate World News",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Corporate World News | Latest Business & Market Updates",
+    description:
+      "Get the latest Corporate World News, business headlines, stock market updates, economy, startups, industry insights and global corporate news.",
+    images: ["/logo/Corporate_World_News_logo.png"],
+  },
+  icons: {
+    icon: [{ url: "/logo/favicon.jpeg", type: "image/jpeg" }],
+    shortcut: [{ url: "/logo/favicon.jpeg", type: "image/jpeg" }],
+    apple: [{ url: "/logo/favicon.jpeg", type: "image/jpeg" }],
   },
 };
 

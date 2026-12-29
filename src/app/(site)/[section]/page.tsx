@@ -114,11 +114,21 @@ export default async function SectionPage({
       : source;
 
   const featured = stories[0];
+  const feedStories =
+    featured && stories.length > 1
+      ? stories.filter((s) => s.id !== featured.id)
+      : stories;
   const topics = category?.topics.length
     ? category.topics
     : ["All", ...categories.map((c) => c.short)];
 
+  const mostReadSidebar = allArticles
+    .filter((a) => a.id !== featured?.id)
+    .slice(0, 5);
+  const mostReadIds = new Set(mostReadSidebar.map((a) => a.id));
+
   const trendingSidebar = [...allArticles]
+    .filter((a) => a.id !== featured?.id && !mostReadIds.has(a.id))
     .sort((a, b) => b.viewCount - a.viewCount)
     .slice(0, 4);
 
@@ -166,14 +176,14 @@ export default async function SectionPage({
           />
           <CategoryFeed
             key={`${section}-${topic || "All"}`}
-            articles={stories}
+            articles={feedStories}
             topics={topics}
             initialTopic={topic}
           />
         </section>
         <aside className="category-sidebar">
           <SectionHeading title="Most Read" />
-          <HeadlineList articles={allArticles.slice(0, 5)} numbered />
+          <HeadlineList articles={mostReadSidebar} numbered />
           <div style={{ marginTop: 25 }}>
             <SectionHeading title="Trending Stories" href="/trending" />
             <HeadlineList articles={trendingSidebar} />

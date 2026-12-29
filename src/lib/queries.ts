@@ -384,7 +384,7 @@ export const getHomepageData = unstable_cache(
       zones[slot.zone].push(hydrated);
     }
 
-    let used = new Set<string>();
+    const globalUsed = new Set<string>();
     const pick = (zone: string, count: number, categorySlug?: string, excludeSlugs = new Set<string>()) => {
       const pinned = (zones[zone] ?? []).filter((a) => !excludeSlugs.has(a.slug));
       const picked = [...pinned.slice(0, count)];
@@ -394,23 +394,29 @@ export const getHomepageData = unstable_cache(
           : allArticles;
         for (const item of pool) {
           if (picked.length >= count) break;
-          if (!picked.some((p) => p.slug === item.slug) && !excludeSlugs.has(item.slug) && !used.has(item.slug)) {
+          if (!picked.some((p) => p.slug === item.slug) && !excludeSlugs.has(item.slug) && !globalUsed.has(item.slug)) {
             picked.push(item);
           }
         }
+        if (picked.length < count && categorySlug) {
+          for (const item of pool) {
+            if (picked.length >= count) break;
+            if (!picked.some((p) => p.slug === item.slug) && !excludeSlugs.has(item.slug)) {
+              picked.push(item);
+            }
+          }
+        }
       }
-      picked.forEach(story => used.add(story.slug));
+      picked.forEach((story) => globalUsed.add(story.slug));
       return picked;
     };
 
     const heroLead = pick("hero_lead", 1)[0] ?? allArticles[0];
     const heroSpotlight = pick("hero_spotlight", 2);
     const heroPerspective = pick("hero_perspective", 1, "opinion")[0] ?? pick("hero_perspective", 1)[0];
-    used = new Set<string>();
     const corporateFeature = pick("corporate_feature", 1, "corporate")[0];
     const corporateMid = pick("corporate_mid", 2, "corporate");
     const corporateRadar = pick("corporate_radar", 4, "corporate");
-    used = new Set<string>();
     const latestMain = pick("latest_main", 4);
     const latestSlugs = new Set(latestMain.map((a) => a.slug));
     const pinnedMostRead = zones["most_read"] ?? [];
@@ -424,27 +430,20 @@ export const getHomepageData = unstable_cache(
         mostRead.push(candidate);
       }
     }
-    used = new Set<string>();
     const marketFeature = pick("market_feature", 1, "markets")[0];
     const marketBriefs = pick("market_brief", 2, "markets");
-    used = new Set<string>();
     const worldFeature = pick("world_feature", 1, "world")[0];
     const worldStories = pick("world_story", 4, "world");
-    used = new Set<string>();
     const industryFeature = pick("industry_feature", 1, "industries")[0];
     const industrySecondary = pick("industry_secondary", 1, "industries")[0];
     const industryHeadlines = pick("industry_headline", 4, "industries");
-    used = new Set<string>();
     const techFeature = pick("tech_feature", 1, "technology")[0];
     const techStories = pick("tech_story", 3, "technology");
-    used = new Set<string>();
     const startupFeature = pick("startup_feature", 1, "startups")[0];
     const startupSecondary = pick("startup_secondary", 1, "startups")[0];
     const startupHeadlines = pick("startup_headline", 4, "msme");
-    used = new Set<string>();
     const economyLead = pick("economy_lead", 1, "economy")[0];
     const economyHeadlines = pick("economy_headline", 4, "economy");
-    used = new Set<string>();
     const leadershipFeature = pick("leadership_feature", 1, "leadership")[0];
     const leadershipHeadlines = pick("leadership_headline", 3, "leadership");
     const opinionGrid = pick("opinion_grid", 3, "opinion");
